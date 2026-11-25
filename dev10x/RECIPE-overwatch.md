@@ -6,7 +6,7 @@ in the middle, the live terminals of the shown tab; on the right, what is
 waiting for you and the details of the agent you are looking at. It follows
 the person's theme, light or dark.
 
-<!-- preview.png is not taken yet; see Watch out. -->
+<!-- preview-overwatch.png is not taken yet; see Watch out. -->
 
 ## What you see
 
@@ -184,8 +184,8 @@ own, and no fonts are set.
     1000000'` to read one; `grep -ohE` for its title.
   - `gh pr view --json number,title,state,url,statusCheckRollup` in the
     agent's folder (the only network call, done by `gh`).
-  - `claude agents --json` and `hc get <terminal>` to map sessions to
-    terminals by pid.
+  - `claude agents --json`, `hc get <terminal>` and `ps -o pid=,ppid=` to
+    map sessions to terminals by pid.
 - **Timers:** the tree looks for new folders every 2s (git only for unseen
   ones) and refreshes the Claude session list every 5s; Question, Details
   and Transcript poll their agent's session every 3s; rail and details
@@ -199,7 +199,10 @@ own, and no fonts are set.
 
 - **The session link comes from `claude agents --json`.** Herdr doesn't
   say which Claude session a terminal runs, so the session list is matched
-  to terminals by pid. When `claude` can't list sessions, or a terminal's
+  to terminals by pid: the session's own pid or its parent's, since a
+  session Herdr starts from a tab's `argv` runs under a `fish -ic` wrapper
+  that stays the terminal's foreground process. When `claude` can't list
+  sessions, or a terminal's
   session isn't in that list, it falls back to a guess: the folder's
   Claude Code agents paired with its newest transcripts by recency, where
   two agents in one folder can swap.
@@ -219,10 +222,10 @@ own, and no fonts are set.
 - **The PR card needs `gh`** installed and logged in, in the agent's
   folder; without it the PR line stays empty. Transcripts are read on this
   machine only, so agents in remote spaces show no session.
-- No `preview.png` yet: the layout loads with no errors in the app, but
-  `herdr-app shot` returned the window's last frame from before the
-  switch, and a shot of a real desk shows private terminals. Take it from
-  a demo space. The layout has no `preview` field.
+- No `preview-overwatch.png` yet. `herdr-app shot` works after the switch
+  with a demo space shown, but the tree lists every space in the window,
+  so a shot shows the names of the person's own spaces. The layout has no
+  `preview` field.
 - `herdr-app check` renders with no spaces or agents, so it only proves the
   empty states. The tree, pane header and blocked Question only run inside
   the app.
@@ -247,6 +250,9 @@ own, and no fonts are set.
   to its terminal" focuses it, unless another agent or session there has
   focus; then it, like one in another tab, shows under "N more waiting"
   and "Next waiting" goes there.
+- A Claude Code agent started from a tab's `argv` (`space.new` with
+  `argv: ["claude"]`) and waiting on a question fills Question, the header
+  says "1 needs you", and Details shows its session name.
 - A Claude Code agent asking one single-pick question shows its options;
   clicking one answers it in the terminal. One waiting on a tool shows
   "<tool> wants to run".

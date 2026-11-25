@@ -96,6 +96,10 @@ Left to right, filling the window under the system title bar:
   `tab.status` null. Status comes from `claude agents --json`, joined on
   `foreground.pid` from `hc get`. Don't join on the folder: several sessions share
   one, and most sessions on a machine run in no terminal of this window.
+- A session Herdr starts from a tab's `argv` (New agent, `space.new`, `tab.new`)
+  runs under a `fish -ic` wrapper that stays the foreground process, so join on the
+  session's pid or its parent's (`ps -o pid=,ppid=`, once per refresh), the exact
+  pid first. Joining on the foreground pid alone leaves those agents unlinked.
 - `pane.program.key` follows the foreground program, which keeps `hc get` to panes
   running Claude Code.
 - A row is a tab with an agent or a Claude session. Other tabs show only in the tab
