@@ -25,7 +25,8 @@ Left to right, filling the window under the system title bar:
    - Each project is one band: its root row and its session rows share a
      background, a 1px `border` line on top. Every other band adds `foreground`
      at 4% (`#…0a`), so where one project ends is visible without reading names.
-     - **Project** (a repo, its linked worktrees folded in): a 14px caret slot,
+     - **Project** (a repo, its linked worktrees folded in; outside git, the
+       spaces that share a folder): a 14px caret slot,
        status mark, semibold name, session count. A project with one shown session
        is one row with the same slot and mark: the project, the session's name in
        11.5px `dim`, then its refs. Every root lines up the same way.

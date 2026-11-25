@@ -30,6 +30,8 @@ async function repoOf(key) {
   return { repo: JSON.stringify([on, common]), linked: common !== `${top}/.git` };
 }
 
+const repoName = (repo) => JSON.parse(repo)[1].replace(/\/\.git\/?$/, "").replace(/\.git$/, "").split("/").pop();
+
 function loadSet(name) {
   try { return new Set(JSON.parse(localStorage.getItem(name) ?? "[]")); } catch { return new Set(); }
 }
@@ -84,22 +86,27 @@ export class Tree {
     cx.notify();
   }
 
-  // Spaces in Herdr's order, each worktree space moved under its repo's main checkout.
-  ordered() {
+  // Projects in Herdr's order of their first space: a repo's checkouts, or spaces sharing a folder
+  // outside git. A project's main checkouts come before its linked worktrees.
+  projects() {
     const ps = panes();
-    const rows = spaces().map((s) => ({ s, g: this.git[whereKey(s, ps)] ?? null }));
-    const mains = new Set(rows.filter((r) => r.g && !r.g.linked).map((r) => r.g.repo));
-    const nested = (r) => r.g?.linked && mains.has(r.g.repo);
-    const placed = new Set();
-    const out = [];
-    for (const r of rows) {
-      if (nested(r)) continue;
-      out.push({ ...r, worktree: false });
-      if (!r.g || r.g.linked || placed.has(r.g.repo)) continue;
-      placed.add(r.g.repo);
-      for (const k of rows.filter((k) => nested(k) && k.g.repo === r.g.repo)) out.push({ ...k, worktree: true });
+    const byKey = new Map();
+    for (const s of spaces()) {
+      const where = whereKey(s, ps);
+      const g = this.git[where] ?? null;
+      const key = g ? g.repo : place(s, ps) ? `folder:${where}` : `space:${s.id}`;
+      const p = byKey.get(key) ?? { key, rows: [] };
+      p.rows.push({ s, worktree: Boolean(g?.linked) });
+      byKey.set(key, p);
     }
-    return out;
+    return [...byKey.values()].map((p) => {
+      const rows = [...p.rows.filter((r) => !r.worktree), ...p.rows.filter((r) => r.worktree)];
+      return { ...p, rows, name: rows[0].worktree ? repoName(p.key) : rows[0].s.name };
+    });
+  }
+
+  ordered() {
+    return this.projects().flatMap((p) => p.rows);
   }
 
   caret(t, id, open) {
@@ -116,9 +123,22 @@ export class Tree {
       .when(!selected, (el) => el.hover((s) => s.bg(t.hover)));
   }
 
-  spaceRow(t, { s, worktree }) {
+  // Folding a project hides its spaces; a click shows its first space.
+  projectRow(t, p, status) {
+    const open = !this.folded.has(p.key);
+    const first = p.rows[0].s;
+    return this.row(t, `project-${p.key}`, 0, false)
+      .on_click(() => run("space.select", { id: first.id }))
+      .child(this.caret(t, p.key, open))
+      .child(mark(t, status))
+      .child(div().flex_1().min_w(0).truncate().font_semibold()
+        .text_color(p.rows.some((r) => r.s.active) ? t.foreground : t.muted).child(p.name))
+      .child(div().flex_none().text_size(11).text_color(t.dim).child(`${p.rows.length} spaces`));
+  }
+
+  spaceRow(t, { s, worktree }, depth) {
     const open = !this.folded.has(s.id);
-    return this.row(t, `space-${s.id}`, worktree ? 1 : 0, false)
+    return this.row(t, `space-${s.id}`, depth, false)
       .on_click(() => run("space.select", { id: s.id }))
       .on_mouse_down("right", () => openOverlay({
         mod: "menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: s.id } },
@@ -165,18 +185,27 @@ export class Tree {
     const ps = panes();
     const wanted = (status) => !this.needsOnly || status === "blocked";
     const out = [];
-    for (const r of this.ordered()) {
-      if (!wanted(spaceMark(r.s, ps))) continue;
-      out.push(this.spaceRow(t, r));
-      if (this.folded.has(r.s.id)) continue;
-      const depth = r.worktree ? 2 : 1;
-      for (const tab of r.s.tabs) {
-        if (!wanted(tabMark(tab, ps))) continue;
-        out.push(this.tabRow(t, r.s, tab, depth));
-        if (this.folded.has(tab.id)) continue;
-        for (const p of ps.filter((p) => p.tab === tab.id && p.terminal)) {
-          if (!wanted(paneMark(p))) continue;
-          out.push(this.paneRow(t, r.s, p, depth + 1));
+    for (const project of this.projects()) {
+      const grouped = project.rows.length > 1;
+      if (grouped) {
+        const status = strongest(project.rows.map((r) => spaceMark(r.s, ps)));
+        if (!wanted(status)) continue;
+        out.push(this.projectRow(t, project, status));
+        if (this.folded.has(project.key)) continue;
+      }
+      for (const r of project.rows) {
+        if (!wanted(spaceMark(r.s, ps))) continue;
+        const depth = grouped ? 1 : 0;
+        out.push(this.spaceRow(t, r, depth));
+        if (this.folded.has(r.s.id)) continue;
+        for (const tab of r.s.tabs) {
+          if (!wanted(tabMark(tab, ps))) continue;
+          out.push(this.tabRow(t, r.s, tab, depth + 1));
+          if (this.folded.has(tab.id)) continue;
+          for (const p of ps.filter((p) => p.tab === tab.id && p.terminal)) {
+            if (!wanted(paneMark(p))) continue;
+            out.push(this.paneRow(t, r.s, p, depth + 2));
+          }
         }
       }
     }

@@ -19,11 +19,17 @@ Left to right, filling the window under the system title bar:
      `foreground`; then "N working · N agents · N spaces" (11.5px, `muted`)
      and a "Needs you only" toggle.
    - Below it, a scrolling list of 28px rows, indented 16px per level:
+     - **Project** rows, only for a project with two or more spaces: caret,
+       its most urgent space's mark, its name (semibold; the main
+       checkout's space name, else the repo folder's), and "N spaces". A
+       project is a repo, its main checkout and linked worktrees together,
+       or a folder outside git that several spaces share. Its spaces sit
+       one level in, main checkouts before worktrees.
      - **Space** rows: a fold caret (▾/▸), its status mark, its name
        (`foreground` when shown, else `muted`), its branch when it differs
-       from the name (11.5px, `dim`), and its tab count. A space that is a
-       linked git worktree sits one level in, under its repo's space, with
-       a branch icon.
+       from the name (11.5px, `dim`), and its tab count. A linked git
+       worktree has a branch icon. A project's only space stands at the
+       top level, with no project row.
      - **Tab** rows, under their space: caret, status mark, tab name, pane
        count. The shown tab is highlighted in `selected`.
      - **Pane** rows, under their tab, one per terminal pane: status mark,
@@ -81,11 +87,11 @@ own, and no fonts are set.
 - A pane shows Herdr's status, or its Claude session's when Herdr has
   none. Spaces and tabs show the most urgent of Herdr's own status and
   their panes' (blocked > done > working > idle), so a waiting session
-  started in a shell still marks its tab and space. Rows keep Herdr's own
-  order.
-- Click a space: `space.select`. Click a tab: its space, then
+  started in a shell still marks its tab and space. Projects keep Herdr's
+  order of their first space, and spaces keep Herdr's order within them.
+- Click a project: `space.select` on its first space. Click a space: `space.select`. Click a tab: its space, then
   `tab.select`. Click a pane: its space and tab, then `pane.focus`.
-  Click a caret: fold or unfold that space or tab (remembered).
+  Click a caret: fold or unfold that project, space or tab (remembered).
   Right-click a space: Herdr's own space menu. `+`: `space.new`.
 - "Needs you only" keeps only blocked spaces, tabs and panes; click again
   ("Show all") to undo. Remembered.
@@ -177,8 +183,8 @@ own, and no fonts are set.
   `setAgentOrder()`; and `hc keys <agent> down… enter` to pick an option.
 - **Programs** (via `exec`, on the local machine):
   - `git rev-parse --path-format=absolute --git-common-dir --show-toplevel`,
-    once per space folder (on the space's machine), to nest worktree
-    spaces.
+    once per space folder (on the space's machine), to group a repo's
+    spaces into one project.
   - `ls -t`, `head -c 4096`, `wc -c` to find and size transcripts;
     `sh -c 'tail -c 6000000 | grep -E "type":"(user|assistant)" | tail -c
     1000000'` to read one; `grep -ohE` for its title.
@@ -232,8 +238,11 @@ own, and no fonts are set.
 - Rows keep Herdr's order; Overwatch's web page sorted blocked first. The
   tree doesn't scroll to the selection and has no compact rail when narrow
   (min width 200px).
-- Worktree nesting needs git where the space's first terminal is; a space
-  outside a repo, or on a machine that can't be reached, stays top level.
+- A space's folder is its first terminal's, else the space's own. Outside
+  git, only spaces with the same folder share a project. A space with no
+  folder, or on a machine that can't be reached, stays apart.
+- Don't group only by repo: several spaces in one folder that isn't a repo
+  (a notes vault, say) would each stand alone under the same name.
 - It borrows icons from shipped mods (`workspace-chrome`, `pane`) and the
   shipped `menu`; if Herdr renames them, those icons go blank.
 - If `overwatch` is taken, rename the layout file, the `mod` names in it and
@@ -242,8 +251,8 @@ own, and no fonts are set.
 ## Done when
 
 - `herdr-app check mods/overwatch` passes.
-- The tree lists every space, tab and terminal pane, with worktree spaces
-  under their repo, and its marks match `herdr-app ls` for Herdr agents
+- The tree lists every space, tab and terminal pane. Spaces of one repo,
+  or of one folder outside git, sit under one project row, and its marks match `herdr-app ls` for Herdr agents
   (a Claude session started in a shell adds its own status).
 - Clicking a tab shows its terminals in the middle and updates the rail.
 - A blocked agent in the shown tab fills Question with "needs you" and "Go

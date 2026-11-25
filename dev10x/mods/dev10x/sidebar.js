@@ -169,13 +169,15 @@ export class Sidebar {
   }
 
   // Projects are repos: a repo's main checkout and its linked worktrees fold into one.
+  // Spaces in the same folder outside git are one project too.
   projects() {
     const ps = panes();
     const list = agents();
     const byKey = new Map();
     for (const space of spaces()) {
-      const g = this.git[whereKey(space, ps)] ?? null;
-      const key = g ? g.repo : `space:${space.id}`;
+      const where = whereKey(space, ps);
+      const g = this.git[where] ?? null;
+      const key = g ? g.repo : place(space, ps) ? `folder:${where}` : `space:${space.id}`;
       const p = byKey.get(key) ?? { key, main: null, spaces: [], sessions: [], natural: byKey.size };
       if (!p.main && (!g || !g.linked)) p.main = space;
       p.spaces.push(space);
