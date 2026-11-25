@@ -26,6 +26,18 @@ async function pidAt(address) {
   return r?.code === 0 ? parsed(r.stdout)?.foreground?.pid ?? null : null;
 }
 
+// A session Herdr started from a tab's argv runs under the `fish -ic` wrapper that
+// stays the terminal's foreground process, so the session's parent pid is what matches.
+async function parentsOf(pids) {
+  const r = await exec("ps", ["-o", "pid=,ppid=", "-p", pids.join(",")]).catch(() => null);
+  const parents = new Map();
+  for (const line of r?.code === 0 ? r.stdout.split("\n") : []) {
+    const [pid, ppid] = line.trim().split(/\s+/).map(Number);
+    if (pid) parents.set(pid, ppid);
+  }
+  return parents;
+}
+
 function publish(next) {
   const { at: _at, ...now } = next;
   const { at: _was, ...was } = fleet();
@@ -44,10 +56,13 @@ export async function refreshFleet() {
     return;
   }
   const byPid = new Map(sessions.map((s) => [s.pid, s]));
+  const parents = sessions.length ? await parentsOf(sessions.map((s) => s.pid)) : new Map();
+  const byParent = new Map(sessions.map((s) => [parents.get(s.pid), s]).reverse());
   const byAddress = {};
   const here = new Set();
   for (const p of panes().filter(localClaude)) {
-    const session = byPid.get(await pidAt(p.terminal));
+    const pid = await pidAt(p.terminal);
+    const session = byPid.get(pid) ?? byParent.get(pid);
     if (!session) continue;
     byAddress[p.terminal] = session;
     here.add(session.sessionId);
