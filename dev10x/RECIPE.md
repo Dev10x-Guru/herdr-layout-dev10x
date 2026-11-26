@@ -14,7 +14,8 @@ put away. It brings its own dark theme, the Overwatch page's palette.
 Left to right, filling the window under the system title bar:
 
 1. **The sidebar**, 300px wide (drag between 220 and 520px), on `chrome`.
-   - Header: "DEV10X DESK" (11px, `dim`) with a `+` for a new space; a 17px bold
+   - Header: "DEV10X DESK" (11px, `dim`) with a cog that opens Herdr's settings
+     (`app.settings`; the layout has no other way to them) and a `+` for a new space; a 17px bold
      line "Nothing waits for you", or `◆ N need(s) you` in `blocked` with a
      "Show only these" toggle; a meta line with a dot and
      "14:18 · 2 working · 51 in all" (11.5px, `muted`).
