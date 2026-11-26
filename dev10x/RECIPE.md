@@ -71,6 +71,11 @@ Left to right, filling the window under the system title bar:
   dock shows Question. Switching away stays switched until the next wait.
 - **Remembered:** pins, project order, folds and "Hide idle and done". The filter
   and "Show only these" last until reload.
+- **Back after a reboot:** each terminal running a Claude session carries its id as
+  the core label `dev10x.claude-session`. A reboot leaves the terminal a shell at
+  the same address with its labels, so when the layout loads, a shell whose session
+  runs nowhere types `claude --resume <id>`. A session ended while the layout watched
+  drops its label and stays ended.
 
 ## Built from
 
@@ -88,7 +93,9 @@ Left to right, filling the window under the system title bar:
   `pane.focus`, `pane.split`, `pane.zoom`, `pane.close`, `layout.select`,
   `layout.toggle`, `space.new`, `app.palette`.
 - Programs: `claude agents --json` every 5s from the sidebar, shared with the other
-  parts through `setShared`; `hc get` for each pane running Claude Code; `hc keys`
+  parts through `setShared`; `hc get` for each pane running Claude Code; `hc label`
+  to keep its session id; once per load `hc get` on shell panes and `hc send` to
+  resume a lost session; `hc keys`
   to answer; `git rev-parse`; `gh pr view` (its only network call); `ls`, `head`,
   `wc`, `tail`, `grep` and `sh` on transcripts under `~/.claude/projects/`.
 
@@ -115,6 +122,8 @@ Left to right, filling the window under the system title bar:
   over the layout's `theme`.
 - There is no keyboard shortcut for the dock: editing `keys.json` would stop Herdr
   updating its default keys for that person. `ctrl-shift-b` toggles the sidebar.
+- A session ended while no window ran the layout keeps its label and comes back at the
+  next load. Only sessions in this window's terminals come back; core keeps no other.
 - Transcripts reach several MB: only the tail is scanned, so a task created before
   that window shows as "Task #N".
 
@@ -129,3 +138,5 @@ Left to right, filling the window under the system title bar:
 - A linked worktree folds into its repo's project and stays reachable with no session.
 - Both tab bar switches hide and bring back their panel, and the choice survives a restart.
 - Dragging a dock pill onto another moves it, a click selects, and the order survives a reload.
+- After a reboot, every terminal that ran a Claude session resumes it; one exited by hand
+  stays a shell.
