@@ -21,9 +21,30 @@ function parsed(text) {
   }
 }
 
-async function pidAt(address) {
+async function terminalAt(address) {
   const r = await hc(["get", address]).catch(() => null);
-  return r?.code === 0 ? parsed(r.stdout)?.foreground?.pid ?? null : null;
+  return r?.code === 0 ? parsed(r.stdout) : null;
+}
+
+// The session a terminal ran is kept as a core label: after a reboot core gives the terminal
+// a fresh shell at the same address, labels included, and the session can be resumed there.
+const SESSION_LABEL = "dev10x.claude-session";
+const SHELLS = new Set(["fish", "bash", "zsh", "sh", "nu", "pwsh"]);
+const SESSION_ID = /^[0-9a-f-]{36}$/;
+let linkedBefore = new Set();
+let swept = false;
+
+const label = (address, value) => hc(["label", address, `${SESSION_LABEL}=${value}`]).catch(() => null);
+
+// Once per load: a shell whose terminal last ran a session that runs nowhere now resumes it.
+async function resumeLost(running) {
+  const shells = panes().filter((p) => p.terminal && !p.terminal.includes("/") && p.program?.key !== "claude");
+  for (const p of shells) {
+    const t = await terminalAt(p.terminal);
+    const id = t?.labels?.[SESSION_LABEL];
+    if (!id || !SESSION_ID.test(id) || running.has(id) || !SHELLS.has(t.foreground?.name)) continue;
+    await hc(["send", p.terminal, `claude --resume ${id}`]).catch(() => null);
+  }
 }
 
 // A session Herdr started from a tab's argv runs under the `fish -ic` wrapper that
@@ -61,11 +82,24 @@ export async function refreshFleet() {
   const byAddress = {};
   const here = new Set();
   for (const p of panes().filter(localClaude)) {
-    const pid = await pidAt(p.terminal);
+    const t = await terminalAt(p.terminal);
+    const pid = t?.foreground?.pid ?? null;
     const session = byPid.get(pid) ?? byParent.get(pid);
     if (!session) continue;
     byAddress[p.terminal] = session;
     here.add(session.sessionId);
+    if (t.labels?.[SESSION_LABEL] !== session.sessionId) await label(p.terminal, session.sessionId);
+  }
+  // A session that ended while the window watched was closed on purpose: forget it.
+  for (const address of linkedBefore) {
+    if (!byAddress[address] && !panes().some((p) => p.terminal === address && p.program?.key === "claude")) {
+      await label(address, "");
+    }
+  }
+  linkedBefore = new Set(Object.keys(byAddress));
+  if (!swept) {
+    swept = true;
+    await resumeLost(new Set(sessions.map((s) => s.sessionId)));
   }
   publish({ byAddress, elsewhere: sessions.filter((s) => !here.has(s.sessionId)), at: Date.now(), error: null });
 }
