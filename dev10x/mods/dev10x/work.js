@@ -2,7 +2,7 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, panes, run, settings, theme } from "herdr";
 import { sessionAt } from "./fleet.js";
-import { activeSpace, activeTab, card, chip, currentStatus, currentTarget, heading, mark, programIcon, quiet, shortPath, since, tabStatus } from "./look.js";
+import { activeSpace, activeTab, card, chip, currentStatus, currentTarget, heading, mark, programIcon, quiet, shortPath, since, tabName, tabStatus } from "./look.js";
 import { prOf, SessionWatch, ticketOf } from "./session.js";
 
 const POLL_MS = 5000;
@@ -159,7 +159,7 @@ export class Work {
         .child(mark(t, status))
         .child(div().flex_none().max_w(160).truncate().text_color(t.muted).child(space.name))
         .child(div().flex_none().text_color(t.dim).child("/"))
-        .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(t.foreground).child(tab.name))
+        .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(t.foreground).child(tabName(tab)))
         .child(chip(t, status) ?? div()))
       .child(v_flex().flex_none().gap(6)
         .child(fact(t, "Branch", branch))

@@ -59,6 +59,9 @@ Left to right, filling the window under the system title bar:
   in `working`, done a check in `done`, idle a hollow ring in `idle`. A plain
   shell has no mark. A project takes its most urgent session's status, and a
   project with a waiting session sorts first after pins.
+- **Names:** a tab, its row, its pane header and Work's title show the Claude session's
+  current name (it follows `/rename` and the auto title); Herdr's own tab name only where
+  no session runs.
 - **Clicks:** a session row selects its space and tab. A question option sends
   its keys to that terminal. Hovering a row shows pin, and on a project also
   `↑` `↓` to reorder and `+` for a new agent tab or worktree.

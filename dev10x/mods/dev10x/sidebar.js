@@ -163,7 +163,7 @@ export class Sidebar {
     }
     return busy.map((tab) => {
       const session = sessionAt(paneOf(tab)?.terminal);
-      const label = tab.named ? tab.name : session?.name ?? (busy.length > 1 ? `${space.name} ${tab.index}` : space.name);
+      const label = session?.name || (tab.named ? tab.name : null) || (busy.length > 1 ? `${space.name} ${tab.index}` : space.name);
       return row(tab, label, tabStatus(tab), session);
     });
   }
