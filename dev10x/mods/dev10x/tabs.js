@@ -1,7 +1,7 @@
 import { div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, openOverlay, panes, run, spaces, theme } from "herdr";
-import { currentStatus, findNode, mark, tabStatus, waitingHere } from "./look.js";
+import { currentStatus, findNode, mark, tabName, tabStatus, waitingHere } from "./look.js";
 
 const stop = (_e, cx) => cx.stop_propagation();
 
@@ -35,7 +35,7 @@ export class Tabs {
       .when(!!program?.icon, (el) => el.child(program.tint
         ? svg(program.icon).size(14).flex_none().text_color(t.muted)
         : image(program.icon).size(14).flex_none()))
-      .child(div().max_w(170).truncate().child(tab.zoomed ? `${tab.name} Z` : tab.name))
+      .child(div().max_w(170).truncate().child(tab.zoomed ? `${tabName(tab)} Z` : tabName(tab)))
       .when(!!tabStatus(tab) && tabStatus(tab) !== "idle", (el) => el.child(mark(t, tabStatus(tab))))
       .when(tab.active, (el) => el.child(div().id(`dx-tab-close-${tab.id}`).text_color(t.dim)
         .hover((s) => s.text_color(t.foreground))

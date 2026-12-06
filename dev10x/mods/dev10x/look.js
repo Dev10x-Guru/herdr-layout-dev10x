@@ -68,8 +68,17 @@ export function programIcon(program, size, color) {
     : image(program.icon).w(size).h(size).flex_none();
 }
 
+// A Claude session's name follows /rename and its auto title; Herdr's tab name was set once.
+export function tabSession(tab) {
+  return panes().filter((p) => p.tab === tab.id && p.terminal).map((p) => sessionAt(p.terminal)).find(Boolean) ?? null;
+}
+
+export function tabName(tab) {
+  return tabSession(tab)?.name || tab.name;
+}
+
 export function paneName(p) {
-  return ((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name || "shell";
+  return sessionAt(p.terminal)?.name || ((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name || "shell";
 }
 
 export function shortPath(path) {
