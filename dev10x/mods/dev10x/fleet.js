@@ -32,6 +32,7 @@ async function terminalAt(address) {
 const SESSION_LABEL = "dev10x.claude-session";
 const SHELLS = new Set(["fish", "bash", "zsh", "sh", "nu", "pwsh"]);
 const SESSION_ID = /^[0-9a-f-]{36}$/;
+const RESUME_GAP_S = "1";
 // Terminals linked to a session since this load, and terminals already looked at for a lost one.
 const linked = new Map();
 const checked = new Set();
@@ -55,6 +56,7 @@ async function forgetEnded(byAddress) {
 // label is looked at once; one with a label until it shows a shell, since right after start Herdr
 // may not know what runs in it yet.
 async function resumeLost(running) {
+  let resumed = 0;
   for (const p of panes()) {
     const address = p.terminal;
     if (!isLocal(address) || checked.has(address) || linked.has(address)) continue;
@@ -64,6 +66,8 @@ async function resumeLost(running) {
     if (id && !isShell(t)) continue;
     checked.add(address);
     if (!id || !SESSION_ID.test(id) || running.has(id)) continue;
+    // Spaced like the Herdr CLI's startup_per_agent_delay_ms, so a reboot doesn't start every agent at once.
+    if (resumed++) await exec("sleep", [RESUME_GAP_S]).catch(() => null);
     const sent = await hc(["send", address, `claude --resume ${id}`]).catch(() => null);
     if (sent?.code !== 0) checked.delete(address);
   }
