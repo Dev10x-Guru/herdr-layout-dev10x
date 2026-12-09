@@ -77,7 +77,8 @@ Left to right, filling the window under the system title bar:
 - **Back after a reboot:** each terminal running a Claude session carries its id as
   the core label `dev10x.claude-session`. A reboot leaves the terminal a shell at
   the same address with its labels. The first time the layout sees such a terminal
-  showing a shell whose session runs nowhere, it types `claude --resume <id>` there.
+  showing a shell whose session runs nowhere, it types `claude --resume <id>` there,
+  one terminal a second so a reboot doesn't start every agent at once.
   A session ended while the layout watched drops its label and stays ended.
 
 ## Built from
@@ -98,7 +99,7 @@ Left to right, filling the window under the system title bar:
 - Programs: `claude agents --json` every 5s from the sidebar, shared with the other
   parts through `setShared`; `hc get` for each pane running Claude Code; `hc label`
   to keep its session id; `hc get` once on every other pane, when it shows a shell,
-  and `hc send` to resume a lost session; `hc keys`
+  and `hc send` to resume a lost session, with `sleep 1` between resumes; `hc keys`
   to answer; `git rev-parse`; `gh pr view` (its only network call); `ls`, `head`,
   `wc`, `tail`, `grep` and `sh` on transcripts under `~/.claude/projects/`.
 
