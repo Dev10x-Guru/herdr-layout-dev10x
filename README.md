@@ -1,29 +1,47 @@
 # herdr-layout-dev10x
 
-The Dev10x layout for the [Herdr app](https://herdr.dev): the navigation and
-look of the Dev10x Session Overwatch web page (`dev10x overwatch serve`),
-around Herdr's own live terminals.
+The Dev10x layout for the [Herdr app](https://herdr.dev): one everyday window
+for working with many Claude Code sessions. It has the navigation and look of
+the Dev10x Session Overwatch web page (`dev10x overwatch serve`), around
+Herdr's own live terminals.
 
-It lives in [`dev10x/`](dev10x/), a folder laid out like
-`~/.config/herdr-app`.
+This repository ships exactly one layout, `dev10x`. Everything it needs lives in
+[`dev10x/`](dev10x/), a folder laid out like `~/.config/herdr-app`:
 
-## Dev10x desk
+| Path | What it is |
+|------|------------|
+| `dev10x/layouts/dev10x.json` | The layout: sidebar, tabs and terminals, dock |
+| `dev10x/themes/dev10x.json` | The dark theme, the Overwatch page's palette |
+| `dev10x/mods/dev10x/` | The mod that draws every part of the layout |
+| `dev10x/RECIPE.md` | What it shows, how it behaves and how it is built |
 
-The everyday window: projects and their sessions as on the Overwatch page,
-live terminals, and a dock with work, question, files and changes. It shows the
-real status of Claude Code sessions started in a shell, which Herdr itself
-can't see. Both side panels can be hidden, and the dock's panels can be dragged
-into another order.
+## What you get
 
-Tracking issues: [#1](https://github.com/Dev10x-Guru/herdr-layout-dev10x/issues/1),
-[#4](https://github.com/Dev10x-Guru/herdr-layout-dev10x/issues/4).
+- **Projects and sessions on the left.** Spaces of one repo, its worktrees
+  included, fold into one project. Spaces outside git fold by folder. Whatever
+  waits for you sorts on top, with a `◆ N need(s) you` headline.
+- **Real Claude Code status.** Herdr can't see a session started in a shell.
+  The layout reads `claude agents --json` instead, so each row shows working,
+  waiting, idle or done.
+- **Current session names.** Tabs, rows, pane headers and the Work panel show
+  each Claude session's current name. That is the name from `/rename` or its
+  auto title. Herdr's tab name shows only where no session runs.
+- **A dock on the right** with Work (branch, ticket, PR checks, tasks), Question
+  (answer a waiting session with a click), Files and Changes. Drag the pills to
+  reorder them.
+- **Sessions come back after a reboot.** Each terminal remembers the Claude
+  session it ran. After a reboot, the layout types `claude --resume <id>` in
+  that same terminal. It does this only for terminals in this window. A session
+  you exited by hand stays exited.
+- **Settings at hand.** The cog in the sidebar header opens Herdr's settings,
+  where you set the font size and zoom (`Ctrl+,` does the same; `Ctrl+=` and
+  `Ctrl+-` zoom).
+- Both side panels can be hidden from the tab bar, and Herdr remembers it.
 
-See [dev10x/RECIPE.md](dev10x/RECIPE.md) for what it shows and how it is built.
+## Install
 
-### Install
-
-Copy the layout, theme and mod in, without overwriting anything of the same
-name:
+Copy the layout, theme and mod in. These commands overwrite an older copy of
+`dev10x` but nothing else:
 
 ```sh
 cp dev10x/layouts/dev10x.json ~/.config/herdr-app/layouts/
@@ -33,11 +51,23 @@ herdr-app check ~/.config/herdr-app/mods/dev10x
 herdr-app do layout.switch --name dev10x
 ```
 
-`ctrl-shift-l` cycles back to your other layouts. To remove it, delete those
-three.
+To update, pull and run the same commands. `ctrl-shift-l` cycles back to your
+other layouts. To remove it, delete those three paths.
 
-Every 5 seconds the mod runs `claude agents --json`, and `hc get` for each pane
-running Claude Code. It also runs `git rev-parse` in each space's folder, reads
-transcripts under `~/.claude/projects/` with `ls`, `head`, `wc`, `tail`, `grep`
-and `sh`, answers questions with `hc keys`, and asks `gh pr view` for each
-session's PR (its only network call).
+## What it runs
+
+- Every 5 seconds: `claude agents --json`, plus `hc get` for each pane
+  running Claude Code.
+- `hc label` keeps each terminal's session id. After a reboot, `hc get` checks
+  each other pane once, and `hc send` resumes a lost session.
+- `git rev-parse` runs in each space's folder.
+- Transcripts under `~/.claude/projects/` are read with `ls`, `head`, `wc`,
+  `tail`, `grep` and `sh`.
+- `hc keys` answers questions.
+- `gh pr view` fetches each session's PR. This is the layout's only network
+  call.
+
+## Tracking
+
+[#1](https://github.com/Dev10x-Guru/herdr-layout-dev10x/issues/1) ·
+[#4](https://github.com/Dev10x-Guru/herdr-layout-dev10x/issues/4)
