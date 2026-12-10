@@ -1,1 +1,1 @@
-{ "place": "none", "title": "Dev10x" }
+{ "place": "none", "title": "Dev10x", "link_handlers": [{ "kind": "file", "pattern": "." }] }

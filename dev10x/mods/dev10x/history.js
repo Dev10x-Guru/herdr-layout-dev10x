@@ -33,8 +33,9 @@ export function walk(step) {
   }
 }
 
-// The mouse's side buttons, on any element that should answer them.
+// The mouse's side buttons anywhere in the window, terminals included. Window-wide, so only
+// one part may listen, or each press would step once per part.
 export function historyButtons(el) {
-  return el.on_mouse_down("back", (_e, cx) => { walk(-1); cx.notify(); })
-    .on_mouse_down("forward", (_e, cx) => { walk(1); cx.notify(); });
+  return el.on_window_mouse_up("back", (_e, cx) => { walk(-1); cx.notify(); })
+    .on_window_mouse_up("forward", (_e, cx) => { walk(1); cx.notify(); });
 }
