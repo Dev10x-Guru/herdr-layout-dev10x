@@ -143,8 +143,10 @@ export class Status {
     return [
       { bg: PL.orange, items: [link("dx-at-project", now.project, false, () => reveal(`p:${now.projectKey}`, null))] },
       { bg: PL.bg3, shrink: true, items: [link("dx-at-session", this.copied ? "name copied" : now.name, true, (cx) => {
-        reveal(`s:${now.key}`, now.projectKey);
-        cx.write_to_clipboard(now.name);
+        // Read at click time: the handler can outlive the render that showed an older name.
+        const at = shared(CURRENT) ?? now;
+        reveal(`s:${at.key}`, at.projectKey);
+        cx.write_to_clipboard(at.name);
         this.copied = true;
         cx.timer.after(1500, (cx) => { this.copied = false; cx.notify(); });
         cx.notify();
