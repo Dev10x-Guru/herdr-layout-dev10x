@@ -107,9 +107,16 @@ Left to right, filling the window under the system title bar:
   The sidebar publishes each tab's ticket and PR number in shared `dev10x.refs`, so
   typing `pay-1704` or `#2404` finds the session, and each row shows them.
 - **Back and forward (`history.js`):** the tabs shown, in order, are a browser-like
-  history in shared `dev10x.history`. The mouse's back and forward buttons walk it over
-  any dev10x panel (sidebar, status bar, right column, bars). Closed tabs are skipped.
-  Only the dev10x panels listen for them; over the terminal itself they do nothing.
+  history in shared `dev10x.history`. The mouse's back and forward buttons walk it
+  anywhere in the window, terminals included: the status bar observes the releases
+  window-wide (`on_window_mouse_up`), and only it, so one press is one step. Closed
+  tabs are skipped.
+- **Open at the changed line (`link.js`):** Ctrl+click on a file path in a terminal
+  opens it in the editor. A path without `:line` that Claude Code printed as
+  `Update(path)` opens at the first line its diff added (or removed). The editor
+  comes from `~/.config/herdr-app/dev10x/editor.json`
+  (`{"open": [...], "open_at_line": [..., "{line}", "{path}"]}`), PyCharm by
+  default. The layout lists the mod in `link_handlers`; remote terminals pass.
 - **Prompt buttons (ask, reflect):** a press shows `…` while sending, `✓` once the
   text is in the terminal, and `✗` with the reason on hover. A second press while
   sending is ignored, so the prompt is never typed twice.
