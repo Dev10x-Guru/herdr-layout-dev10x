@@ -263,20 +263,31 @@ export class SessionWatch {
     if ((this.pick()?.address ?? null) !== this.address) this.poll(cx);
   }
 
+  // The transcript shows as soon as it's read; the PR, a slower `gh` call, follows. A click on
+  // another session while a read runs reads that one right after, not on the next tick.
   poll(cx) {
-    if (this.busy) return;
+    if (this.busy) {
+      this.again = true;
+      return;
+    }
     const agent = this.pick();
+    const address = agent?.address ?? null;
     this.busy = true;
+    this.again = false;
     cx.spawn(async (cx) => {
       try {
         const file = await sessionOf(agent);
         const data = file ? await load(file) : null;
-        const cwd = agent ? paneCwd(agent) : null;
-        const pr = this.withPr && agent ? await prOf(cwd, data?.branch ?? panes().find((p) => p.pane === agent.pane)?.branch) : null;
-        const address = agent?.address ?? null;
-        if (address !== this.address || data !== this.data || pr !== this.pr) {
+        if (address !== this.address || data !== this.data) {
+          if (address !== this.address) this.pr = null;
           this.address = address;
           this.data = data;
+          cx.notify();
+        }
+        if ((this.pick()?.address ?? null) !== address) return;
+        const cwd = agent ? paneCwd(agent) : null;
+        const pr = this.withPr && agent ? await prOf(cwd, data?.branch ?? panes().find((p) => p.pane === agent.pane)?.branch) : null;
+        if (pr !== this.pr && this.address === address) {
           this.pr = pr;
           cx.notify();
         }
@@ -284,6 +295,7 @@ export class SessionWatch {
         console.log(`dev10x session: ${e}`);
       } finally {
         this.busy = false;
+        if (this.again || (this.pick()?.address ?? null) !== address) this.poll(cx);
       }
     });
   }

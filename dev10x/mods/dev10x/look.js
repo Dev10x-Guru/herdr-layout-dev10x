@@ -26,13 +26,15 @@ export function paneStatus(p) {
   return strongest([p.status, STATUS[sessionAt(p.terminal)?.status]]);
 }
 
-export function tabStatus(tab) {
-  return strongest([tab.status, ...panes().filter((p) => p.tab === tab.id && p.terminal).map(paneStatus)]);
+// A caller looping over many tabs passes the panes it already read: panes() copies every pane.
+export function tabStatus(tab, ps = panes()) {
+  return strongest([tab.status, ...ps.filter((p) => p.tab === tab.id && p.terminal).map(paneStatus)]);
 }
 
 // Every terminal in this window that waits for the person, the shown tab's included.
 export function waitingHere() {
-  return spaces().flatMap((space) => space.tabs.flatMap((tab) => panes()
+  const ps = panes();
+  return spaces().flatMap((space) => space.tabs.flatMap((tab) => ps
     .filter((p) => p.tab === tab.id && p.terminal && paneStatus(p) === "blocked")
     .map((p) => ({ address: p.terminal, space, tab, name: sessionAt(p.terminal)?.name ?? p.program?.name ?? p.title }))));
 }
