@@ -8,6 +8,8 @@ import { prOf, ticketOf } from "./session.js";
 import { loadTrackers, repoUrl, ticketLink } from "./trackers.js";
 
 const ROW = 28;
+// The status block's height in layouts/dev10x.json, so the sidebar's footer lines up with it.
+const STATUS_H = 26;
 // A project root's name is larger than session rows (13) and bold, to stand out while scrolling.
 const ROOT_TEXT = 15;
 // Roots start at ROOT_PAD; a child's guide sits under the root's mark and its mark under the root's name.
@@ -528,7 +530,9 @@ export class Sidebar {
     const counted = sessions.filter((s) => s.status);
     const working = counted.filter((s) => s.status === "working").length
       + f.elsewhere.filter((s) => s.status === "busy").length;
-    return h_flex().gap(7).items_center().text_size(11.5).text_color(f.error ? t.ansi1 : t.muted)
+    // A footer level with the status bar under the terminals: same height, same top border.
+    return h_flex().flex_none().h(STATUS_H).px(14).gap(7).items_center().border_t(1).border_color(t.border)
+      .text_size(11.5).text_color(f.error ? t.ansi1 : t.muted)
       .child(div().size(7).flex_none().rounded(4).bg(f.error ? t.ansi1 : f.at ? t.working : t.dim))
       .child(div().flex_1().min_w(0).truncate().child(f.error
         ? "Can't read Claude sessions"
@@ -568,7 +572,6 @@ export class Sidebar {
             .on_click(() => run("space.new"))
             .child("+"))))
       .child(this.headline(t, blocked))
-      .child(this.meta(t, sessions))
       .child(h_flex().h(30).mt(4).gap(6).items_center().border_b(1).border_color(t.input)
         .child(svg("mods/workspace-chrome/search.svg").size(13).flex_none().text_color(t.dim))
         .child(Input.new(this.input).flex_1().h_full().text_size(12.5).text_color(t.foreground)))
@@ -578,7 +581,8 @@ export class Sidebar {
   render() {
     const t = theme();
     const projects = this.arranged(this.projects());
-    const header = this.header(t, projects.flatMap((p) => p.sessions));
+    const sessions = projects.flatMap((p) => p.sessions);
+    const header = this.header(t, sessions);
     const reveal = this.takeReveal();
     const { top, rows, order } = this.build(t, projects);
     setAgentOrder(order.map((a) => a.address));
@@ -588,6 +592,7 @@ export class Sidebar {
       .when(top.length > 0, (el) => el.child(v_flex().flex_none().border_b(1).border_color(t.border).children(top)))
       .child(v_flex().id("dx-rows").track_scroll(this.scroll).flex_1().min_h(0).pb(12).overflow_y_scrollbar()
         .children(rows.length ? rows : [div().px(14).py(8).text_size(12).text_color(t.muted)
-          .child(this.query || this.hide || this.needsOnly ? "No session matches that filter." : "No spaces yet.")]));
+          .child(this.query || this.hide || this.needsOnly ? "No session matches that filter." : "No spaces yet.")]))
+      .child(this.meta(t, sessions));
   }
 }
