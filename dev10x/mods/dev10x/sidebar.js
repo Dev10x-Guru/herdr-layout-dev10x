@@ -52,6 +52,15 @@ export function loadList(name) {
   }
 }
 
+function loadMap(name) {
+  try {
+    const value = JSON.parse(localStorage.getItem(name) ?? "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
+
 const toggled = (list, item) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
 
@@ -85,6 +94,7 @@ export class Sidebar {
     this.pins = loadList("pins");
     this.projectPins = loadList("projectPins");
     this.order = loadList("order");
+    this.sessionOrder = loadMap("sessionOrder");
     this.hide = localStorage.getItem("hide") === "1";
     this.stickPins = localStorage.getItem("stickPins") !== "0";
     this.input = InputState.new({ placeholder: "Filter by name, branch, ticket" });
@@ -383,20 +393,38 @@ export class Sidebar {
     this.save("order", movedTo(order, dragged, target));
   }
 
-  // A project root can be dragged onto another; a press and release on the same row is a click.
-  draggable(t, el, id, key) {
-    const target = !!this.dragging && this.dragging !== key && this.hovered === id;
-    return el.on_mouse_down("left", (_e, cx) => { this.dragging = key; cx.notify(); })
+  // Pinned sessions keep the order they're dragged into; the pins list is that order.
+  dropPin(dragged, target) {
+    this.save("pins", movedTo(this.pins, dragged, target));
+  }
+
+  // A project's sessions keep their own saved order, apart from the pinned one. Sessions the
+  // saved order doesn't name yet join in the order they're shown.
+  dropSession(project, shown, dragged, target) {
+    const saved = this.sessionOrder[project] ?? [];
+    const order = [...saved, ...shown.filter((k) => !saved.includes(k))];
+    this.save("sessionOrder", { ...this.sessionOrder, [project]: movedTo(order, dragged, target) });
+  }
+
+  // A row can be dragged onto another of the same scope (project roots, pinned sessions, or one
+  // project's sessions); a press and release on the same row is a click.
+  draggable(t, el, id, key, scope, drop) {
+    const target = this.dragging?.scope === scope && this.dragging.key !== key && this.hovered === id;
+    return el.on_mouse_down("left", (_e, cx) => { this.dragging = { scope, key }; cx.notify(); })
       .on_mouse_up("left", (_e, cx) => {
         const dragged = this.dragging;
         this.dragging = null;
-        if (dragged && dragged !== key) {
+        if (dragged?.scope === scope && dragged.key !== key) {
           cx.stop_propagation();
-          this.dropProject(dragged, key);
+          drop(dragged.key, key);
         }
         cx.notify();
       })
       .when(target, (el) => el.border_color(t.accent).bg(t.hover));
+  }
+
+  dragProject(t, el, id, key) {
+    return this.draggable(t, el, id, key, "project", (dragged, target) => this.dropProject(dragged, target));
   }
 
   projectControls(t, p, withPin) {
@@ -425,10 +453,11 @@ export class Sidebar {
     ].filter(Boolean);
   }
 
-  sessionRow(t, s, child, withProject) {
+  // `drag`: the scope and drop for reordering the row among its siblings.
+  sessionRow(t, s, child, withProject, drag) {
     const id = `dx-s-${s.key}`;
     const selected = s.space.active && s.tab.active;
-    return this.row(t, id, child ? CHILD_PAD : ROOT_PAD, selected)
+    return this.draggable(t, this.row(t, id, child ? CHILD_PAD : ROOT_PAD, selected), id, s.key, drag.scope, drag.drop)
       .on_click(() => this.open(s))
       .child(child
         ? div().w(1).h_full().flex_none().bg(t.border)
@@ -448,7 +477,7 @@ export class Sidebar {
   singleRow(t, p, s) {
     const id = `dx-p-${p.home.id}`;
     const selected = s.space.active && s.tab.active;
-    return this.draggable(t, this.row(t, id, ROOT_PAD, selected), id, p.key)
+    return this.dragProject(t, this.row(t, id, ROOT_PAD, selected), id, p.key)
       .on_click(() => this.open(s))
       .child(div().w(14).flex_none())
       .child(mark(t, s.status))
@@ -465,7 +494,7 @@ export class Sidebar {
     const id = `dx-p-${p.home.id}`;
     const open = !this.folded.has(p.key);
     // The row shows the project's main space; only the caret folds it.
-    return this.draggable(t, this.row(t, id, ROOT_PAD, false), id, p.key)
+    return this.dragProject(t, this.row(t, id, ROOT_PAD, false), id, p.key)
       .on_click(() => run("space.select", { id: p.home.id }))
       .child(this.caret(t, p.key, open))
       .child(mark(t, p.status))
@@ -495,10 +524,12 @@ export class Sidebar {
     this.shown = [];
     this.rowAt = {};
     const at = (key, offset = 0) => { this.rowAt[key] ??= rows.length + offset; };
-    const pinned = projects.flatMap((p) => p.sessions).filter((s) => this.pins.includes(s.key) && this.visible(s));
+    const pinned = projects.flatMap((p) => p.sessions).filter((s) => this.pins.includes(s.key) && this.visible(s))
+      .sort((a, b) => this.pins.indexOf(a.key) - this.pins.indexOf(b.key));
+    const pinDrag = { scope: "pins", drop: (dragged, target) => this.dropPin(dragged, target) };
     let top = [];
     if (pinned.length) {
-      const group = [this.pinnedHead(t), ...this.band(t, 0, pinned.map((s) => this.sessionRow(t, s, false, true)))];
+      const group = [this.pinnedHead(t), ...this.band(t, 0, pinned.map((s) => this.sessionRow(t, s, false, true, pinDrag)))];
       order.push(...pinned.flatMap((s) => s.agents));
       if (this.stickPins) {
         top = group;
@@ -510,8 +541,13 @@ export class Sidebar {
     }
     let bands = 0;
     for (const p of projects) {
-      const sessions = p.sessions.filter((s) => !this.pins.includes(s.key) && this.visible(s)).sort(blockedFirst);
+      const saved = this.sessionOrder[p.key] ?? [];
+      const rank = (s) => (saved.includes(s.key) ? saved.indexOf(s.key) : saved.length);
+      const sessions = p.sessions.filter((s) => !this.pins.includes(s.key) && this.visible(s))
+        .sort((a, b) => rank(a) - rank(b) || blockedFirst(a, b));
       if (!sessions.length) continue;
+      const keys = sessions.map((s) => s.key);
+      const drag = { scope: `s:${p.key}`, drop: (dragged, target) => this.dropSession(p.key, keys, dragged, target) };
       this.shown.push(p.key);
       order.push(...sessions.flatMap((s) => s.agents));
       const open = sessions.length === 1 || !this.folded.has(p.key);
@@ -520,7 +556,7 @@ export class Sidebar {
       const group = sessions.length === 1
         ? [this.singleRow(t, p, sessions[0])]
         : [this.projectRow(t, p, sessions.length),
-          ...(open ? sessions.map((s) => this.sessionRow(t, s, true, false)) : [])];
+          ...(open ? sessions.map((s) => this.sessionRow(t, s, true, false, drag)) : [])];
       rows.push(...this.band(t, bands++, group));
     }
     const out = fleet().elsewhere
