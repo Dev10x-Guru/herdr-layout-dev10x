@@ -1,6 +1,6 @@
 import { h_flex } from "gpui-base";
 import { layout, props, run, theme } from "herdr";
-import { currentStatus, currentTarget, findNode, mark } from "./look.js";
+import { currentStatus, currentTarget, findNode, mark, movedTo } from "./look.js";
 
 const SIDE = { "dx-work": "Work", "dx-question": "Question", files: "Files", changes: "Changes" };
 const ORDER_KEY = "order";
@@ -15,14 +15,6 @@ function loadOrder() {
   }
   const known = Array.isArray(saved) ? saved.filter((child) => child in SIDE) : [];
   return [...new Set([...known, ...Object.keys(SIDE)])];
-}
-
-function movedTo(order, dragged, target) {
-  const rest = order.filter((child) => child !== dragged);
-  const from = order.indexOf(dragged);
-  const to = order.indexOf(target);
-  const at = rest.indexOf(target) + (from < to ? 1 : 0);
-  return [...rest.slice(0, at), dragged, ...rest.slice(at)];
 }
 
 export class Switch {
