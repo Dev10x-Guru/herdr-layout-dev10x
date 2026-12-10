@@ -9,6 +9,15 @@ export const WORD = { blocked: "Needs you", done: "Done", working: "Working", id
 
 const SPINNER = "mods/workspace-chrome/spinner.svg";
 
+// The order with dragged dropped where target was: before it when moving up, after it when down.
+export function movedTo(order, dragged, target) {
+  const rest = order.filter((item) => item !== dragged);
+  const from = order.indexOf(dragged);
+  const to = order.indexOf(target);
+  const at = rest.indexOf(target) + (from < to ? 1 : 0);
+  return [...rest.slice(0, at), dragged, ...rest.slice(at)];
+}
+
 export function strongest(statuses) {
   return statuses.reduce((best, s) => ((RANK[s] ?? 0) > (RANK[best] ?? 0) ? s : best), null);
 }

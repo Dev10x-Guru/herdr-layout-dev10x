@@ -3,7 +3,7 @@ import { h_flex, v_flex, Input, InputState, ScrollHandle } from "gpui-base";
 import { agents, exec, openOverlay, panes, run, setAgentOrder, setShared, shared, spaces, theme } from "herdr";
 import { fleet, peerName, refreshFleet, sessionAt } from "./fleet.js";
 import { recordVisit } from "./history.js";
-import { linkRef, mark, strongest, tabStatus } from "./look.js";
+import { linkRef, mark, movedTo, strongest, tabStatus } from "./look.js";
 import { prOf, ticketOf } from "./session.js";
 import { loadTrackers, repoUrl, ticketLink } from "./trackers.js";
 
@@ -54,13 +54,6 @@ export function loadList(name) {
 
 const toggled = (list, item) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
-function moveBy(order, item, step) {
-  const from = order.indexOf(item);
-  if (from < 0) return order;
-  const to = Math.min(order.length - 1, Math.max(0, from + step));
-  const rest = order.filter((x) => x !== item);
-  return [...rest.slice(0, to), item, ...rest.slice(to)];
-}
 
 const blockedFirst = (a, b) => Number(b.status === "blocked") - Number(a.status === "blocked");
 
@@ -79,6 +72,7 @@ export class Sidebar {
     this.fetching = false;
     this.reading = false;
     this.hovered = null;
+    this.dragging = null;
     this.scroll = ScrollHandle.new();
     this.rowAt = {};
     this.revealed = shared(REVEAL)?.n ?? 0;
@@ -363,11 +357,35 @@ export class Sidebar {
     });
   }
 
+  // Moves a project to where another is and saves the whole order. Projects hidden by a filter
+  // keep their places; ones the saved order doesn't name yet join in the order they're shown.
+  dropProject(dragged, target) {
+    const order = [...this.order, ...this.shown.filter((k) => !this.order.includes(k))];
+    this.save("order", movedTo(order, dragged, target));
+  }
+
+  // A project root can be dragged onto another; a press and release on the same row is a click.
+  draggable(t, el, id, key) {
+    const target = !!this.dragging && this.dragging !== key && this.hovered === id;
+    return el.on_mouse_down("left", (_e, cx) => { this.dragging = key; cx.notify(); })
+      .on_mouse_up("left", (_e, cx) => {
+        const dragged = this.dragging;
+        this.dragging = null;
+        if (dragged && dragged !== key) {
+          cx.stop_propagation();
+          this.dropProject(dragged, key);
+        }
+        cx.notify();
+      })
+      .when(target, (el) => el.border_color(t.accent).bg(t.hover));
+  }
+
   projectControls(t, p, withPin) {
     const pinned = this.projectPins.includes(p.key);
     const id = p.home.id;
     const move = (step) => (cx) => {
-      this.save("order", moveBy(this.shown, p.key, step));
+      const other = this.shown[this.shown.indexOf(p.key) + step];
+      if (other) this.dropProject(p.key, other);
       cx.notify();
     };
     return [
@@ -411,7 +429,7 @@ export class Sidebar {
   singleRow(t, p, s) {
     const id = `dx-p-${p.home.id}`;
     const selected = s.space.active && s.tab.active;
-    return this.row(t, id, ROOT_PAD, selected)
+    return this.draggable(t, this.row(t, id, ROOT_PAD, selected), id, p.key)
       .on_click(() => this.open(s))
       .child(div().w(14).flex_none())
       .child(mark(t, s.status))
@@ -428,7 +446,7 @@ export class Sidebar {
     const id = `dx-p-${p.home.id}`;
     const open = !this.folded.has(p.key);
     // The row shows the project's main space; only the caret folds it.
-    return this.row(t, id, ROOT_PAD, false)
+    return this.draggable(t, this.row(t, id, ROOT_PAD, false), id, p.key)
       .on_click(() => run("space.select", { id: p.home.id }))
       .child(this.caret(t, p.key, open))
       .child(mark(t, p.status))
@@ -588,6 +606,7 @@ export class Sidebar {
     setAgentOrder(order.map((a) => a.address));
     if (reveal && reveal in this.rowAt) this.scroll.scroll_to_item(this.rowAt[reveal]);
     return v_flex().size_full().min_h(0).bg(t.chrome)
+      .on_mouse_up("left", (_e, cx) => { if (this.dragging) { this.dragging = null; cx.notify(); } })
       .child(header)
       .when(top.length > 0, (el) => el.child(v_flex().flex_none().border_b(1).border_color(t.border).children(top)))
       .child(v_flex().id("dx-rows").track_scroll(this.scroll).flex_1().min_h(0).pb(12).overflow_y_scrollbar()
