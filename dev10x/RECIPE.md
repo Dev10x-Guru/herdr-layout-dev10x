@@ -133,8 +133,9 @@ Left to right, filling the window under the system title bar:
   waiting terminal, wrapping) and `"alt-g": "dev10x.focus-waiting"` in `keys.json`; the
   Question buttons show their key. Text in Work and Question can be selected and copied. A question option sends
   its keys to that terminal. Hovering a row shows pin, and on a project also
-  `↑` `↓` to reorder and `+` for a new agent tab or worktree. A project root can also be
-  dragged onto another; the target gets an `accent` border. The saved order names every
+  `↑` `↓` to reorder and `+` for a new agent tab or worktree. A row is dragged by its
+  grip at the left edge (the caret of a folding project, `≡` on a hovered leaf), so a
+  click on the row only opens it; the target gets an `accent` border. The saved order names every
   project, so ones hidden by a filter keep their place. Sessions are dragged the same
   way, within their own list only: PINNED keeps its order in the `pins` list, and
   each project keeps its sessions' order in `sessionOrder`, apart from the pinned one.
