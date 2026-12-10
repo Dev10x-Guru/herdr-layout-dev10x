@@ -104,7 +104,8 @@ Left to right, filling the window under the system title bar:
 - **Tab names:** a tab running a Claude session is renamed after the session, so Herdr's
   own lists (Go to…, palette) show it instead of the tab's number. A name the person
   gave a tab is kept.
-- **Clicks:** a session row selects its space and tab, and nothing else. In the status
+- **Clicks:** a session row selects its space and tab, and nothing else. A project row
+  shows the project's main space; only its caret folds or unfolds it. In the status
   bar, the project scrolls the sidebar to its row, and the session scrolls to its row
   (unfolding the project) and copies the session's name as other Claude sessions
   address it, `name [ref]` (ref: the first 6 hex of sha256 of `session:` plus its
