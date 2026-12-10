@@ -423,12 +423,9 @@ export class Sidebar {
   projectRow(t, p, count) {
     const id = `dx-p-${p.home.id}`;
     const open = !this.folded.has(p.key);
+    // The row shows the project's main space; only the caret folds it.
     return this.row(t, id, ROOT_PAD, false)
-      .on_click((_e, cx) => {
-        this.folded.has(p.key) ? this.folded.delete(p.key) : this.folded.add(p.key);
-        localStorage.setItem("folded", JSON.stringify([...this.folded]));
-        cx.notify();
-      })
+      .on_click(() => run("space.select", { id: p.home.id }))
       .child(this.caret(t, p.key, open))
       .child(mark(t, p.status))
       .child(div().flex_1().min_w(0).truncate().font_semibold()
