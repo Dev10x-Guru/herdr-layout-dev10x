@@ -1,9 +1,10 @@
 import { div, svg } from "gpui-kit";
-import { h_flex, v_flex, Input, InputState } from "gpui-base";
-import { agents, exec, openOverlay, panes, run, setAgentOrder, spaces, theme } from "herdr";
-import { fleet, refreshFleet, sessionAt } from "./fleet.js";
-import { mark, strongest, tabStatus } from "./look.js";
+import { h_flex, v_flex, Input, InputState, ScrollHandle } from "gpui-base";
+import { agents, exec, openOverlay, panes, run, setAgentOrder, setShared, shared, spaces, theme } from "herdr";
+import { fleet, peerName, refreshFleet, sessionAt } from "./fleet.js";
+import { linkRef, mark, strongest, tabStatus } from "./look.js";
 import { prOf, ticketOf } from "./session.js";
+import { loadTrackers, repoUrl, ticketLink } from "./trackers.js";
 
 const ROW = 28;
 // Roots start at ROOT_PAD; a child's guide sits under the root's mark and its mark under the root's name.
@@ -22,7 +23,9 @@ function place(space, ps) {
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || space.folder;
 }
 
-const whereKey = (space, ps) => JSON.stringify([space.machine ?? null, place(space, ps)]);
+const whereKey = (space, folder) => JSON.stringify([space.machine ?? null, folder]);
+
+const folderName = (where) => (JSON.parse(where)[1] ?? "").split("/").filter(Boolean).pop() ?? "";
 
 // The repo a folder belongs to, and whether the folder is a linked worktree of it.
 async function repoOf(key) {
@@ -35,7 +38,7 @@ async function repoOf(key) {
 
 const repoName = (repo) => JSON.parse(repo)[1].replace(/\/\.git\/?$/, "").replace(/\.git$/, "").split("/").pop();
 
-function loadList(name) {
+export function loadList(name) {
   try {
     const value = JSON.parse(localStorage.getItem(name) ?? "[]");
     return Array.isArray(value) ? value : [];
@@ -58,6 +61,11 @@ const blockedFirst = (a, b) => Number(b.status === "blocked") - Number(a.status 
 
 const clock = (ms) => new Date(ms).toTimeString().slice(0, 5);
 
+// The shown session and its project, for the status bar; the status bar asks back with REVEAL.
+export const CURRENT = "dev10x.current";
+export const REVEAL = "dev10x.reveal";
+const VISITS = "dev10x.visits";
+
 export class Sidebar {
   init(cx) {
     this.git = {};
@@ -66,6 +74,10 @@ export class Sidebar {
     this.fetching = false;
     this.reading = false;
     this.hovered = null;
+    this.scroll = ScrollHandle.new();
+    this.rowAt = {};
+    this.revealed = shared(REVEAL)?.n ?? 0;
+    this.named = new Map();
     this.shown = [];
     this.query = "";
     this.needsOnly = false;
@@ -74,9 +86,11 @@ export class Sidebar {
     this.projectPins = loadList("projectPins");
     this.order = loadList("order");
     this.hide = localStorage.getItem("hide") === "1";
+    this.stickPins = localStorage.getItem("stickPins") !== "0";
     this.input = InputState.new({ placeholder: "Filter by name, branch, ticket" });
     this.input.on("change", (_e, cx) => { this.query = this.input.value(); cx.notify(); });
     cx.timer.every(2000, (cx) => this.look(cx));
+    cx.timer.every(1000, () => { this.publishCurrent(); this.nameTabs(); this.countVisit(); });
     cx.timer.every(FLEET_MS, (cx) => this.readFleet(cx));
     cx.timer.every(30000, (cx) => this.fetchPrs(cx));
     cx.timer.after(3000, (cx) => this.fetchPrs(cx));
@@ -92,8 +106,12 @@ export class Sidebar {
   look(cx) {
     if (this.looking) return;
     const ps = panes();
-    const todo = [...new Set(spaces().map((s) => whereKey(s, ps)))]
-      .filter((k) => !(k in this.git) && JSON.parse(k)[1]);
+    const list = agents();
+    const wheres = spaces().flatMap((space) => [
+      whereKey(space, place(space, ps)),
+      ...this.sessionsOf(space, ps, list).map((s) => s.where),
+    ]);
+    const todo = [...new Set(wheres)].filter((k) => !(k in this.git) && JSON.parse(k)[1]);
     if (!todo.length) return;
     this.looking = true;
     cx.spawn(async (cx) => {
@@ -127,7 +145,9 @@ export class Sidebar {
     if (!wanted.length) return;
     this.fetching = true;
     cx.spawn(async (cx) => {
+      await loadTrackers();
       for (const s of wanted) {
+        await repoUrl(s.cwd);
         this.prs[`${s.cwd}\n${s.branch}`] = await prOf(s.cwd, s.branch, PR_TTL_MS).catch(() => null);
       }
       this.fetching = false;
@@ -148,8 +168,10 @@ export class Sidebar {
       const pane = paneOf(tab);
       const branch = pane?.branch ?? space.branch;
       const cwd = pane?.cwd ?? null;
+      // A Claude session belongs where it runs, not where its space's first terminal was opened.
+      const where = whereKey(space, session?.cwd || cwd || place(space, ps));
       return {
-        key: tab.id, space, tab, agents: list.filter((a) => a.tab === tab.id), status, branch, cwd, label, session,
+        key: tab.id, space, tab, agents: list.filter((a) => a.tab === tab.id), status, branch, cwd, where, label, session,
         ticket: ticketOf(branch) ?? ticketOf(session?.name), pr: this.prs[`${cwd}\n${branch}`] ?? null,
       };
     };
@@ -169,23 +191,30 @@ export class Sidebar {
   }
 
   // Projects are repos: a repo's main checkout and its linked worktrees fold into one.
-  // Spaces in the same folder outside git are one project too.
+  // Sessions in the same folder outside git are one project too. Each session is placed by
+  // its own folder, so one space can feed several projects.
   projects() {
     const ps = panes();
     const list = agents();
     const byKey = new Map();
-    for (const space of spaces()) {
-      const where = whereKey(space, ps);
+    const keyOf = (space, where) => {
       const g = this.git[where] ?? null;
-      const key = g ? g.repo : place(space, ps) ? `folder:${where}` : `space:${space.id}`;
-      const p = byKey.get(key) ?? { key, main: null, spaces: [], sessions: [], natural: byKey.size };
-      if (!p.main && (!g || !g.linked)) p.main = space;
-      p.spaces.push(space);
-      p.sessions.push(...this.sessionsOf(space, ps, list));
-      byKey.set(key, p);
+      return { g, key: g ? g.repo : JSON.parse(where)[1] ? `folder:${where}` : `space:${space.id}` };
+    };
+    for (const space of spaces()) {
+      const own = keyOf(space, whereKey(space, place(space, ps)));
+      for (const s of this.sessionsOf(space, ps, list)) {
+        const { key } = keyOf(space, s.where);
+        const p = byKey.get(key) ?? { key, main: null, spaces: [], sessions: [], natural: byKey.size };
+        if (!p.main && own.key === key && (!own.g || !own.g.linked)) p.main = space;
+        if (!p.spaces.includes(space)) p.spaces.push(space);
+        p.sessions.push(s);
+        byKey.set(key, p);
+      }
     }
     return [...byKey.values()].map((p) => {
-      const name = p.main?.name ?? (p.key.startsWith("space:") ? p.spaces[0].name : repoName(p.key));
+      const name = p.main?.name ?? (p.key.startsWith("space:") ? p.spaces[0].name
+        : p.key.startsWith("folder:") ? folderName(p.key.slice(7)) : repoName(p.key));
       for (const s of p.sessions) s.project = name;
       return { ...p, name, home: p.main ?? p.spaces[0], status: strongest(p.sessions.map((s) => s.status)) };
     });
@@ -219,6 +248,52 @@ export class Sidebar {
     run("tab.select", { id: s.tab.id });
   }
 
+  // Herdr's own lists (Go to…, palette) show a tab's name, and an unnamed tab is just its
+  // number, so a tab running a Claude session is named after it. A name the person gave a
+  // tab is kept; one this mod gave follows the session's renames.
+  nameTabs() {
+    for (const p of this.projects()) {
+      for (const s of p.sessions) {
+        const name = s.session?.name;
+        if (!name || s.tab.name === name) continue;
+        if (s.tab.named && this.named.get(s.tab.id) !== s.tab.name) continue;
+        this.named.set(s.tab.id, name);
+        run("tab.rename", { id: s.tab.id, name });
+      }
+    }
+  }
+
+  // Each time a tab becomes the shown one counts as a visit; dev10x-goto lists the tabs
+  // visited most first. Tabs that are gone drop out.
+  countVisit() {
+    const tab = spaces().find((s) => s.active)?.tabs.find((t) => t.active);
+    if (!tab || tab.id === this.visiting) return;
+    this.visiting = tab.id;
+    const ids = new Set(spaces().flatMap((s) => s.tabs.map((t) => t.id)));
+    const kept = Object.fromEntries(Object.entries(shared(VISITS) ?? {}).filter(([id]) => ids.has(id)));
+    kept[tab.id] = { count: (kept[tab.id]?.count ?? 0) + 1, last: Date.now() };
+    setShared(VISITS, kept);
+  }
+
+  publishCurrent() {
+    const p = this.projects().find((p) => p.sessions.some((s) => s.space.active && s.tab.active));
+    const s = p?.sessions.find((s) => s.space.active && s.tab.active);
+    const next = s ? { project: p.name, projectKey: p.key, label: s.label, name: peerName(s.session) ?? s.label, key: s.key } : null;
+    if (JSON.stringify(next) !== JSON.stringify(shared(CURRENT) ?? null)) setShared(CURRENT, next);
+  }
+
+  // The status bar asked to show a row: unfold its project so the row exists, then scroll to it.
+  takeReveal() {
+    const ask = shared(REVEAL);
+    if (!ask || ask.n === this.revealed) return null;
+    this.revealed = ask.n;
+    if (ask.projectKey) {
+      this.folded.delete(ask.projectKey);
+      localStorage.setItem("folded", JSON.stringify([...this.folded]));
+    }
+    return ask.key;
+  }
+
   hover(id) {
     return (hovered, cx) => {
       if (hovered) this.hovered = id;
@@ -235,11 +310,13 @@ export class Sidebar {
       .when(!selected, (el) => el.border_color(CLEAR).hover((s) => s.bg(t.hover)));
   }
 
-  // One project's rows on a shared background, alternating down the rail.
+  // One project's rows on a shared background, alternating down the rail. Each row stays a direct
+  // child of the scroll area, so the status bar can scroll to any one of them.
   band(t, index, rows) {
-    return v_flex().flex_none().border_t(1).border_color(t.border)
+    return rows.map((row, i) => v_flex().flex_none()
+      .when(i === 0, (el) => el.border_t(1).border_color(t.border))
       .when(index % 2 === 1, (el) => el.bg(t.foreground + BAND))
-      .children(rows);
+      .child(row));
   }
 
   control(t, id, label, onClick) {
@@ -262,12 +339,14 @@ export class Sidebar {
       .child(open ? "▾" : "▸");
   }
 
+  // Ticket and PR in the accent hue, each opening its page; the agent count stays quiet.
   refs(t, s) {
+    const ticket = s.label.includes(s.ticket ?? "\0") ? null : s.ticket;
     return [
-      s.agents.length > 1 ? `${s.agents.length} agents` : null,
-      s.label.includes(s.ticket ?? "\0") ? null : s.ticket,
-      s.pr ? `#${s.pr.number}` : null,
-    ].filter(Boolean).map((text) => div().flex_none().text_size(11).text_color(t.muted).child(text));
+      s.agents.length > 1 ? div().flex_none().text_size(11).text_color(t.muted).child(`${s.agents.length} agents`) : null,
+      ticket ? linkRef(t, `dx-tk-${s.key}`, ticket, ticketLink(ticket, s.cwd)?.url ?? null) : null,
+      s.pr ? linkRef(t, `dx-pr-${s.key}`, `#${s.pr.number}`, s.pr.url) : null,
+    ].filter(Boolean);
   }
 
   sessionPin(t, s) {
@@ -372,11 +451,19 @@ export class Sidebar {
     const rows = [];
     const order = [];
     this.shown = [];
+    this.rowAt = {};
+    const at = (key, offset = 0) => { this.rowAt[key] ??= rows.length + offset; };
     const pinned = projects.flatMap((p) => p.sessions).filter((s) => this.pins.includes(s.key) && this.visible(s));
+    let top = [];
     if (pinned.length) {
-      rows.push(this.groupHead(t, "PINNED"));
-      rows.push(this.band(t, 0, pinned.map((s) => this.sessionRow(t, s, false, true))));
+      const group = [this.pinnedHead(t), ...this.band(t, 0, pinned.map((s) => this.sessionRow(t, s, false, true)))];
       order.push(...pinned.flatMap((s) => s.agents));
+      if (this.stickPins) {
+        top = group;
+      } else {
+        pinned.forEach((s, i) => at(`s:${s.key}`, i + 1));
+        rows.push(...group);
+      }
       rows.push(this.groupHead(t, "PROJECTS"));
     }
     let bands = 0;
@@ -385,11 +472,14 @@ export class Sidebar {
       if (!sessions.length) continue;
       this.shown.push(p.key);
       order.push(...sessions.flatMap((s) => s.agents));
+      const open = sessions.length === 1 || !this.folded.has(p.key);
+      at(`p:${p.key}`);
+      sessions.forEach((s, i) => at(`s:${s.key}`, open ? i + (sessions.length > 1) : 0));
       const group = sessions.length === 1
         ? [this.singleRow(t, p, sessions[0])]
         : [this.projectRow(t, p, sessions.length),
-          ...(this.folded.has(p.key) ? [] : sessions.map((s) => this.sessionRow(t, s, true, false)))];
-      rows.push(this.band(t, bands++, group));
+          ...(open ? sessions.map((s) => this.sessionRow(t, s, true, false)) : [])];
+      rows.push(...this.band(t, bands++, group));
     }
     const out = fleet().elsewhere
       .filter((s) => s.status === "waiting" && this.matches([s.name, s.cwd, ticketOf(s.name)]));
@@ -397,7 +487,21 @@ export class Sidebar {
       rows.push(this.groupHead(t, "OUTSIDE THIS WINDOW"));
       rows.push(...out.map((s) => this.elsewhereRow(t, s)));
     }
-    return { rows, order };
+    return { top, rows, order };
+  }
+
+  // The pin icon keeps PINNED above the scrolling tree (filled) or lets it scroll away.
+  pinnedHead(t) {
+    return h_flex().flex_none().pl(8).pr(6).pt(10).pb(3).items_center()
+      .child(div().flex_1().text_size(10.5).font_semibold().text_color(t.dim).child("PINNED"))
+      .child(div().id("dx-stick-pins").p(3).rounded(3).hover((s) => s.bg(t.hover))
+        .on_click((_e, cx) => {
+          this.stickPins = !this.stickPins;
+          localStorage.setItem("stickPins", this.stickPins ? "1" : "0");
+          cx.notify();
+        })
+        .child(svg(`mods/workspace-chrome/${this.stickPins ? "pin" : "pin-off"}.svg`).size(12)
+          .text_color(this.stickPins ? t.accent : t.dim)));
   }
 
   headline(t, blocked) {
@@ -472,11 +576,14 @@ export class Sidebar {
     const t = theme();
     const projects = this.arranged(this.projects());
     const header = this.header(t, projects.flatMap((p) => p.sessions));
-    const { rows, order } = this.build(t, projects);
+    const reveal = this.takeReveal();
+    const { top, rows, order } = this.build(t, projects);
     setAgentOrder(order.map((a) => a.address));
+    if (reveal && reveal in this.rowAt) this.scroll.scroll_to_item(this.rowAt[reveal]);
     return v_flex().size_full().min_h(0).bg(t.chrome)
       .child(header)
-      .child(v_flex().flex_1().min_h(0).pb(12).overflow_y_scrollbar()
+      .when(top.length > 0, (el) => el.child(v_flex().flex_none().border_b(1).border_color(t.border).children(top)))
+      .child(v_flex().id("dx-rows").track_scroll(this.scroll).flex_1().min_h(0).pb(12).overflow_y_scrollbar()
         .children(rows.length ? rows : [div().px(14).py(8).text_size(12).text_color(t.muted)
           .child(this.query || this.hide || this.needsOnly ? "No session matches that filter." : "No spaces yet.")]));
   }

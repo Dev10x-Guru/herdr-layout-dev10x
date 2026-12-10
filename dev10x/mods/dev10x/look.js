@@ -1,6 +1,6 @@
 import { div, svg, image } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
-import { agents, home, panes, run, spaces } from "herdr";
+import { h_flex, v_flex, TextView } from "gpui-base";
+import { agents, home, keys, panes, run, spaces } from "herdr";
 import { sessionAt, STATUS } from "./fleet.js";
 
 export const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
@@ -32,6 +32,34 @@ export function goTo({ address, space, tab }) {
   run("space.select", { id: space.id });
   run("tab.select", { id: tab.id });
   run("pane.focus", { terminal: address });
+}
+
+// The waiting terminal after the shown tab's, wrapping, so repeated presses visit every one.
+export function nextWaiting() {
+  const all = waitingHere();
+  const shown = activeTab()?.id;
+  const at = all.findLastIndex((w) => w.tab.id === shown);
+  return all.slice(at + 1).concat(all.slice(0, at + 1)).find((w) => w.tab.id !== shown) ?? null;
+}
+
+// The shown tab's waiting terminal gets the keyboard, so the answer can be typed there.
+export function focusWaiting() {
+  const target = currentTarget();
+  if (target) run("pane.focus", { terminal: target.address });
+}
+
+// What dev10x's keys.json commands do ("alt-n": "dev10x.next-waiting").
+export const KEY_COMMANDS = {
+  "next-waiting": () => { const w = nextWaiting(); if (w) goTo(w); },
+  "focus-waiting": focusWaiting,
+};
+
+// The key bound to a dev10x command, as a person reads it ("Alt+N"), or null.
+export function keyFor(command) {
+  const binding = keys().find((k) => k.action === `dev10x.${command}`);
+  if (!binding) return null;
+  const name = { ctrl: "Ctrl", shift: "Shift", alt: "Alt", cmd: "Cmd" };
+  return binding.keys.split("-").map((p) => name[p.toLowerCase()] ?? p.toUpperCase()).join("+");
 }
 
 export function mark(t, status) {
@@ -156,4 +184,20 @@ export function button(t, id, label, onClick) {
 
 export function quiet(t, text) {
   return div().text_size(12).text_color(t.muted).child(text);
+}
+
+// A ticket, PR or other reference: its own hue so it stands apart from names, and opens its
+// URL on click without the click also selecting the row under it.
+export function linkRef(t, id, text, url, color = t.accent) {
+  return div().id(id).flex_none().text_size(11).text_color(color)
+    .when(!!url, (el) => el.cursor_pointer().hover((s) => s.underline())
+      .on_click((_e, cx) => { cx.stop_propagation(); cx.open_url(url); }))
+    .child(text);
+}
+
+const escapeHtml =(text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// Text the person can select and copy with the mouse; it wraps instead of truncating.
+export function selectable(id, text) {
+  return TextView.html(id, escapeHtml(text ?? "")).selectable(true);
 }

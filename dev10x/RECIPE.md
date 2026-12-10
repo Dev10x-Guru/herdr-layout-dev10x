@@ -5,7 +5,8 @@ the Dev10x Session Overwatch page and Herdr's live terminals in the middle. On
 the left, projects and the sessions running in them, with whatever waits for
 you on top; in the middle, the shown tab's terminals; on the right, a dock with
 the session's work, its question, files and changes. Either side panel can be
-put away. It brings its own dark theme, the Overwatch page's palette.
+put away. It brings its own dark theme: Darcula greys with Solarized accents, and kitty's
+terminal colors.
 
 <!-- preview.png is not taken yet: a screenshot shows private terminal text. -->
 
@@ -27,7 +28,9 @@ Left to right, filling the window under the system title bar:
      background, a 1px `border` line on top. Every other band adds `foreground`
      at 4% (`#…0a`), so where one project ends is visible without reading names.
      - **Project** (a repo, its linked worktrees folded in; outside git, the
-       spaces that share a folder): a 14px caret slot,
+       sessions that share a folder). Each session is placed by its own folder,
+       the Claude session's `cwd` first, so one space can feed several projects:
+       a 14px caret slot,
        status mark, semibold name, session count. A project with one shown session
        is one row with the same slot and mark: the project, the session's name in
        11.5px `dim`, then its refs. Every root lines up the same way.
@@ -44,7 +47,29 @@ Left to right, filling the window under the system title bar:
      right panel switch. A hidden panel's switch is `dim`.
    - The shown tab's panes on `background` with 6px around them, 3px corners, and
      a 28px header: status mark, program icon, name, folder and branch.
-   - A 26px status bar: branch, ticket, and the bound command palette key.
+   - A 26px status bar drawn as the Claude statusline's powerline: gruvbox cells
+     (project orange, session `#665c54`, branch `#d79921`, ticket and PR aqua, CI
+     green/amber/red, previews purple, session links faded purple, context blue, quota
+     by fill) with a triangle (`powerline.svg`, no Nerd Font needed) between cells.
+     It shows the shown session as `project › name [ref]`, then links: branch
+     (its tree on GitHub), ticket, `PR #N`, CI (failing/running/passed, to the PR's checks),
+     preview sites (the `environment_url` of the head commit's GitHub `Preview…`
+     deployments, one link per Vercel project; with more than two, the starred one, else
+     the first, plus a `+N ▾` menu listing all, where each can be starred ☆/★ and moved
+     ↑/↓; order and stars are kept by project name), each `dev10x.link.<name>=<url>` label on the
+     session's terminal, then context and plan quota: `ctx N%`, `5h N% ↻4h28m`,
+     `7d N% ↻4d22h` (dim under 50%, amber from 50%, red from 80%; quota opens the
+     plan-usage page). Claude Code gives these only to its statusline command, so the
+     statusline must leave them per session in
+     `/tmp/claude/status-line/session-<session_id>.json`:
+     `jq -c '{at: now, context_window: {used_percentage: .context_window.used_percentage}, rate_limits}'`
+     on its stdin. Without that file the bar shows `ctx Nk`, the last turn's input
+     tokens from the transcript.
+     A session adds its own link with `hc label $HC_TERMINAL_ID dev10x.link.gchat=<url>`.
+   - Tickets link through rules in `~/.config/herdr-app/dev10x/trackers.json`:
+     `{"trackers": [{"match": "\\b((?:PAY|QA)-\\d+)\\b", "url": "https://linear.app/acme/issue/$1"}]}`.
+     The first rule that matches wins; `url` takes `$0`, `$1`… and `{repo}` (the folder's
+     GitHub URL). Built in: `GH-N` → `{repo}/issues/N`.
 3. **The dock**, 380px (280 to 900px), on `canvas`: a 36px row of pills over one
    panel at a time.
    - **Work:** tab status and name; branch, ticket, folder, session; the pull
@@ -62,7 +87,24 @@ Left to right, filling the window under the system title bar:
 - **Names:** a tab, its row, its pane header and Work's title show the Claude session's
   current name (it follows `/rename` and the auto title); Herdr's own tab name only where
   no session runs.
-- **Clicks:** a session row selects its space and tab. A question option sends
+- **PINNED** stays above the scrolling tree while its pin icon is filled (the default);
+  clicking the icon lets it scroll with the projects again. The choice is remembered.
+- **Go to… (`mods/dev10x-goto/`):** a copy of Herdr's `picker` with a FREQUENT group
+  on top: the six tabs visited most, each visit worth half as much per week of age.
+  The sidebar counts a visit each time a tab becomes the shown one, in shared
+  `dev10x.visits` (`{tabId: {count, last}}`); closed tabs drop out. Those tabs are not
+  repeated under their space. Bind it with `"ctrl-shift-k": "mod.open:dev10x-goto"`.
+- **Tab names:** a tab running a Claude session is renamed after the session, so Herdr's
+  own lists (Go to…, palette) show it instead of the tab's number. A name the person
+  gave a tab is kept.
+- **Clicks:** a session row selects its space and tab, and nothing else. In the status
+  bar, the project scrolls the sidebar to its row, and the session scrolls to its row
+  (unfolding the project) and copies the session's name as other Claude sessions
+  address it, `name [ref]` (ref: the first 6 hex of sha256 of `session:` plus its
+  messaging socket, as the Claude statusline shows); "name copied" shows for a moment. The sidebar keeps its scroll position across refreshes. A row's
+  ticket and PR are links in `accent`. Keys: `"alt-n": "dev10x.next-waiting"` (the next
+  waiting terminal, wrapping) and `"alt-g": "dev10x.focus-waiting"` in `keys.json`; the
+  Question buttons show their key. Text in Work and Question can be selected and copied. A question option sends
   its keys to that terminal. Hovering a row shows pin, and on a project also
   `↑` `↓` to reorder and `+` for a new agent tab or worktree.
 - **Hide and show:** the tab bar's two switches run `layout.toggle` on `sidebar`
@@ -86,7 +128,9 @@ Left to right, filling the window under the system title bar:
 - `layouts/dev10x.json`: a row of `sidebar` (block), `work` (column of `tabs`,
   `main` with `{"tab":"active"}`, `status`) and `dx-side` (column of `dx-switch`
   and the stack `dx-side-stack` with `dx-work`, `dx-question`, `files`, `changes`).
-- `themes/dev10x.json`: the page's dark palette in hex. Being named like the
+- `themes/dev10x.json`: dark Darcula greys for surfaces and text, Solarized
+  colors for the status marks, and kitty's colors for the terminal (kitty's
+  defaults on a `#232627` background), in hex. Being named like the
   layout, Settings offers it only there.
 - `mods/dev10x/`, one part per `props.role`: `sidebar`, `tabs`, `pane`, `status`,
   `switch`, `work`, `question`. Shared: `fleet.js` (sessions), `session.js`

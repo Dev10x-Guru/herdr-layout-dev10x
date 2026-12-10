@@ -15,6 +15,7 @@ const MESSAGE_CHARS = 600;
 const loaded = new Map();
 const teammate = new Map();
 const prs = new Map();
+const previews = new Map();
 
 export const slugOf = (cwd) => cwd.replace(/[^A-Za-z0-9]/g, "-");
 
@@ -24,7 +25,7 @@ const projectDir = (cwd) => `${home()}/.claude/projects/${slugOf(cwd)}`;
 
 const paneCwd = (agent) => panes().find((p) => p.pane === agent.pane)?.cwd ?? null;
 
-function labelsOf(address) {
+export function labelsOf(address) {
   const raw = terminals().find((k) => k.address === address)?.labels;
   if (!raw) return {};
   if (!Array.isArray(raw)) return raw;
@@ -109,7 +110,7 @@ function trimmed(text) {
 }
 
 export function parse(lines) {
-  const out = { sessionId: null, branch: null, waiting: null, question: null, tasks: [], recent: [], messages: [] };
+  const out = { sessionId: null, branch: null, context: 0, waiting: null, question: null, tasks: [], recent: [], messages: [] };
   const uses = [];
   const byId = new Map();
   const results = new Map();
@@ -123,6 +124,10 @@ export function parse(lines) {
     if (r.gitBranch) out.branch = r.gitBranch;
     if (r.isSidechain || r.isMeta) return;
     const content = r.message?.content;
+    const usage = r.type === "assistant" ? r.message?.usage : null;
+    if (usage) {
+      out.context = (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
+    }
     if (r.type === "assistant" && Array.isArray(content)) {
       for (const block of content) {
         if (block?.type === "tool_use") {
@@ -205,11 +210,36 @@ export async function prOf(cwd, branch, ttl = PR_TTL_MS) {
   const key = `${cwd}\n${branch}`;
   const hit = prs.get(key);
   if (hit && Date.now() - hit.at < ttl) return hit.value;
-  const r = await exec("gh", ["pr", "view", "--json", "number,title,state,url,statusCheckRollup"], { cwd }).catch(() => null);
+  const r = await exec("gh", ["pr", "view", branch, "--json", "number,title,state,url,headRefOid,statusCheckRollup"], { cwd }).catch(() => null);
   let value = null;
   try { value = r?.code === 0 ? JSON.parse(r.stdout) : null; } catch { value = null; }
+  if (value) value.previews = await previewsOf(value);
   prs.set(key, { at: Date.now(), value });
   return value;
+}
+
+// Preview sites of the PR's head commit: Vercel's checks link to its dashboard, so the site
+// itself comes from the GitHub deployment's `environment_url`. A finished commit's are kept.
+async function previewsOf(pr) {
+  const repo = pr.url?.match(/github\.com\/([^/]+\/[^/]+)\/pull\//)?.[1];
+  if (!repo || !pr.headRefOid) return [];
+  const hit = previews.get(pr.headRefOid);
+  if (hit) return hit;
+  const list = await ghJson([`repos/${repo}/deployments?sha=${pr.headRefOid}`]) ?? [];
+  const out = [];
+  for (const d of list.filter((d) => /^preview/i.test(d.environment ?? ""))) {
+    const status = (await ghJson([`repos/${repo}/deployments/${d.id}/statuses?per_page=1`]))?.[0];
+    if (status?.state === "success" && status.environment_url) {
+      out.push({ name: d.environment.replace(/^preview\s*[–-]\s*/i, "") || "preview", url: status.environment_url });
+    }
+  }
+  if (out.length && out.length === list.length) previews.set(pr.headRefOid, out);
+  return out;
+}
+
+async function ghJson(args) {
+  const r = await exec("gh", ["api", ...args]).catch(() => null);
+  try { return r?.code === 0 ? JSON.parse(r.stdout) : null; } catch { return null; }
 }
 
 // Follows one agent's session for a part: polls only the agent the part shows, never blocks render.

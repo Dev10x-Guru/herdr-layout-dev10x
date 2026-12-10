@@ -29,16 +29,16 @@
         {
           "id": "main",
           "type": "block",
-          "padding": 6,
+          "padding": 0,
           "content": {
             "tab": "active",
             "pane": {
-              "gap": 6,
-              "radius": 3,
+              "gap": 1,
+              "radius": 0,
               "background": "background",
               "lone": true,
-              "border": { "width": 1, "color": "border" },
-              "focus": { "width": 1, "color": "accent" },
+              "border": { "width": 0, "color": "border" },
+              "focus": { "width": 0, "color": "input" },
               "header": {
                 "content": { "mod": "dev10x", "props": { "role": "pane" } },
                 "height": 28,
