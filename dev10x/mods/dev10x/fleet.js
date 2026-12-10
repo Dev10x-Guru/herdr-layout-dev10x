@@ -7,7 +7,20 @@ const EMPTY = { byAddress: {}, elsewhere: [], at: 0, error: null };
 // `claude agents --json`, the list the Overwatch daemon reads.
 export const STATUS = { waiting: "blocked", busy: "working", idle: "idle" };
 
-export const fleet = () => shared(KEY) ?? EMPTY;
+// shared() hands back a fresh copy of every session each call, and a render asks per pane,
+// so one read serves a whole render. The fleet changes every few seconds at most.
+const FRESH_MS = 250;
+let snapshot = null;
+let snapshotAt = 0;
+
+export function fleet() {
+  const now = Date.now();
+  if (!snapshot || now - snapshotAt > FRESH_MS) {
+    snapshot = shared(KEY) ?? EMPTY;
+    snapshotAt = now;
+  }
+  return snapshot;
+}
 
 export const sessionAt = (address) => fleet().byAddress[address] ?? null;
 
@@ -36,6 +49,8 @@ const RESUME_GAP_S = "1";
 // Terminals linked to a session since this load, and terminals already looked at for a lost one.
 const linked = new Map();
 const checked = new Set();
+// The session process last found in each terminal, so a tick only looks up terminals that changed.
+const bound = new Map();
 
 const label = (address, value) => hc(["label", address, `${SESSION_LABEL}=${value}`]).catch(() => null);
 const isShell = (t) => SHELLS.has(t?.foreground?.name);
@@ -48,6 +63,7 @@ async function forgetEnded(byAddress) {
     if (t && !isShell(t)) continue;
     if (t) await label(address, "");
     linked.delete(address);
+    bound.delete(address);
   }
 }
 
@@ -109,6 +125,8 @@ function publish(next) {
   const sameMinute = Math.floor(next.at / 60000) === Math.floor(fleet().at / 60000);
   if (sameMinute && JSON.stringify(now) === JSON.stringify(was)) return;
   setShared(KEY, next);
+  snapshot = next;
+  snapshotAt = Date.now();
 }
 
 // Only the process id ties a session to its terminal: several sessions share one folder,
@@ -126,6 +144,14 @@ export async function refreshFleet() {
   const byAddress = {};
   const here = new Set();
   for (const p of panes().filter(localClaude)) {
+    // A terminal keeps its session while that process lives: no `hc get` per terminal per tick.
+    const kept = bound.get(p.terminal);
+    const same = kept && sessions.find((s) => s.sessionId === kept.id && s.pid === kept.pid);
+    if (same) {
+      byAddress[p.terminal] = { ...same, ref: await refOf(same.pid) };
+      here.add(same.sessionId);
+      continue;
+    }
     const t = await terminalAt(p.terminal);
     const pid = t?.foreground?.pid ?? null;
     const session = byPid.get(pid) ?? byParent.get(pid);
@@ -133,6 +159,7 @@ export async function refreshFleet() {
     byAddress[p.terminal] = { ...session, ref: await refOf(session.pid) };
     here.add(session.sessionId);
     linked.set(p.terminal, session.sessionId);
+    bound.set(p.terminal, { id: session.sessionId, pid: session.pid });
     checked.add(p.terminal);
     if (t.labels?.[SESSION_LABEL] !== session.sessionId) await label(p.terminal, session.sessionId);
   }

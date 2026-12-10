@@ -14,6 +14,7 @@ export class Tabs {
   item(t, space, tab, index) {
     const mine = panes().filter((p) => p.tab === tab.id);
     const program = mine.find((p) => p.program?.agent)?.program ?? mine[0]?.program;
+    const status = tabStatus(tab, mine);
     return h_flex().id(`dx-tab-${tab.id}`).h(26).px(9).gap(7).rounded(3).items_center().flex_none().text_size(12.5)
       .bg(tab.active ? t.raised : t.chrome).text_color(tab.active ? t.foreground : t.muted)
       .hover((s) => s.bg(t.hover))
@@ -36,7 +37,7 @@ export class Tabs {
         ? svg(program.icon).size(14).flex_none().text_color(t.muted)
         : image(program.icon).size(14).flex_none()))
       .child(div().max_w(170).truncate().child(tab.zoomed ? `${tabName(tab)} Z` : tabName(tab)))
-      .when(!!tabStatus(tab) && tabStatus(tab) !== "idle", (el) => el.child(mark(t, tabStatus(tab))))
+      .when(!!status && status !== "idle", (el) => el.child(mark(t, status)))
       .when(tab.active, (el) => el.child(div().id(`dx-tab-close-${tab.id}`).text_color(t.dim)
         .hover((s) => s.text_color(t.foreground))
         .on_mouse_down("left", stop)

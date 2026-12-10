@@ -89,7 +89,12 @@ export class Sidebar {
     this.input = InputState.new({ placeholder: "Filter by name, branch, ticket" });
     this.input.on("change", (_e, cx) => { this.query = this.input.value(); cx.notify(); });
     cx.timer.every(2000, (cx) => this.look(cx));
-    cx.timer.every(1000, () => { this.publishCurrent(); this.nameTabs(); this.countVisit(); });
+    cx.timer.every(1000, () => {
+      const projects = this.projects();
+      this.publishCurrent(projects);
+      this.nameTabs(projects);
+      this.countVisit();
+    });
     cx.timer.every(FLEET_MS, (cx) => this.readFleet(cx));
     cx.timer.every(30000, (cx) => this.fetchPrs(cx));
     cx.timer.after(3000, (cx) => this.fetchPrs(cx));
@@ -185,7 +190,7 @@ export class Sidebar {
     return busy.map((tab) => {
       const session = sessionAt(paneOf(tab)?.terminal);
       const label = session?.name || (tab.named ? tab.name : null) || (busy.length > 1 ? `${space.name} ${tab.index}` : space.name);
-      return row(tab, label, tabStatus(tab), session);
+      return row(tab, label, tabStatus(tab, ps), session);
     });
   }
 
@@ -250,8 +255,8 @@ export class Sidebar {
   // Herdr's own lists (Go to…, palette) show a tab's name, and an unnamed tab is just its
   // number, so a tab running a Claude session is named after it. A name the person gave a
   // tab is kept; one this mod gave follows the session's renames.
-  nameTabs() {
-    for (const p of this.projects()) {
+  nameTabs(projects) {
+    for (const p of projects) {
       for (const s of p.sessions) {
         const name = s.session?.name;
         if (!name || s.tab.name === name) continue;
@@ -275,8 +280,8 @@ export class Sidebar {
     setShared(VISITS, kept);
   }
 
-  publishCurrent() {
-    const p = this.projects().find((p) => p.sessions.some((s) => s.space.active && s.tab.active));
+  publishCurrent(projects) {
+    const p = projects.find((p) => p.sessions.some((s) => s.space.active && s.tab.active));
     const s = p?.sessions.find((s) => s.space.active && s.tab.active);
     const next = s ? { project: p.name, projectKey: p.key, label: s.label, name: peerName(s.session) ?? s.label, key: s.key } : null;
     if (JSON.stringify(next) !== JSON.stringify(shared(CURRENT) ?? null)) setShared(CURRENT, next);
