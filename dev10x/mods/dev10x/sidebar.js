@@ -63,6 +63,7 @@ const clock = (ms) => new Date(ms).toTimeString().slice(0, 5);
 export const CURRENT = "dev10x.current";
 export const REVEAL = "dev10x.reveal";
 const VISITS = "dev10x.visits";
+const REFS = "dev10x.refs";
 
 export class Sidebar {
   init(cx) {
@@ -93,6 +94,7 @@ export class Sidebar {
       const projects = this.projects();
       this.publishCurrent(projects);
       this.nameTabs(projects);
+      this.publishRefs(projects);
       this.countVisit();
     });
     cx.timer.every(FLEET_MS, (cx) => this.readFleet(cx));
@@ -278,6 +280,18 @@ export class Sidebar {
     const kept = Object.fromEntries(Object.entries(shared(VISITS) ?? {}).filter(([id]) => ids.has(id)));
     kept[tab.id] = { count: (kept[tab.id]?.count ?? 0) + 1, last: Date.now() };
     setShared(VISITS, kept);
+  }
+
+  // Each tab's ticket and PR number, for Go to… to search; written only when they change.
+  publishRefs(projects) {
+    const refs = {};
+    for (const s of projects.flatMap((p) => p.sessions)) {
+      if (s.ticket || s.pr) refs[s.tab.id] = { ticket: s.ticket ?? null, pr: s.pr?.number ?? null };
+    }
+    const text = JSON.stringify(refs);
+    if (text === this.refsText) return;
+    this.refsText = text;
+    setShared(REFS, refs);
   }
 
   publishCurrent(projects) {
