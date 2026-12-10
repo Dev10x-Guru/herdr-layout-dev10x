@@ -93,8 +93,11 @@ Left to right, filling the window under the system title bar:
   link, a ticket number or any task. Enter makes `<repo>-N` in `.worktrees/` next to the
   repo (branch `<repo>-N` from `origin/develop`, `development`, `trunk`, `main` or
   `master`, whichever exists first), opens a space there named after the ticket, the
-  GitHub PR or issue number, or the first words, and starts the starred agent with
-  `/dev10x-coding:work-on <text>`. The star is kept per repo; Claude Code until changed.
+  GitHub PR or issue number, or the first words, and starts the chosen agent with
+  `/<skill> <text>` (or the text alone with "no skill"). Per repo it remembers the agent
+  (Claude Code until changed), the starred skills and the five used last, shown as chips;
+  "Find a skill…" searches every installed skill (`~/.claude/skills`, the newest cached
+  version of each plugin, the repo's `.claude/skills`), and ☆ stars one for next time.
   Projects outside git keep Herdr's new menu.
 - **Go to… (`mods/dev10x-goto/`):** a copy of Herdr's `picker` with a FREQUENT group
   on top: the six tabs visited most, each visit worth half as much per week of age.

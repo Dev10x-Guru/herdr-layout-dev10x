@@ -374,7 +374,7 @@ export class Sidebar {
       this.control(t, `dx-new-${id}`, "+", () => {
         run("space.select", { id });
         if (p.key.startsWith("[")) {
-          openOverlay({ mod: "dev10x-new", kind: "popup", width: 460, height: 360, props: { repo: p.key } });
+          openOverlay({ mod: "dev10x-new", kind: "popup", width: 560, height: 520, props: { repo: p.key } });
         } else {
           openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 });
         }
