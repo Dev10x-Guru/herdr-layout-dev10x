@@ -216,7 +216,10 @@ export class Sidebar {
     return [...byKey.values()].map((p) => {
       const name = p.main?.name ?? (p.key.startsWith("space:") ? p.spaces[0].name
         : p.key.startsWith("folder:") ? folderName(p.key.slice(7)) : repoName(p.key));
-      for (const s of p.sessions) s.project = name;
+      for (const s of p.sessions) {
+        s.project = name;
+        s.main = !!p.main && s.space.id === p.main.id;
+      }
       return { ...p, name, home: p.main ?? p.spaces[0], status: strongest(p.sessions.map((s) => s.status)) };
     });
   }
@@ -394,8 +397,10 @@ export class Sidebar {
         : div().w(14).flex_none())
       .child(mark(t, s.status))
       .child(div().flex_1().min_w(0).truncate()
-        .text_color(selected ? t.foreground : t.muted)
+        .text_color(selected || s.main ? t.foreground : t.muted)
+        // The project's main checkout stands out from its worktrees; semibold alone barely shows.
         .when(selected, (el) => el.font_semibold())
+        .when(s.main, (el) => el.font_bold())
         .child(s.label))
       .when(withProject && s.project !== s.label,
         (el) => el.child(div().flex_none().text_size(10.5).text_color(t.dim).child(s.project)))
