@@ -104,6 +104,8 @@ Left to right, filling the window under the system title bar:
   The sidebar counts a visit each time a tab becomes the shown one, in shared
   `dev10x.visits` (`{tabId: {count, last}}`); closed tabs drop out. Those tabs are not
   repeated under their space. Bind it with `"ctrl-shift-k": "mod.open:dev10x-goto"`.
+  The sidebar publishes each tab's ticket and PR number in shared `dev10x.refs`, so
+  typing `pay-1704` or `#2404` finds the session, and each row shows them.
 - **Back and forward (`history.js`):** the tabs shown, in order, are a browser-like
   history in shared `dev10x.history`. The mouse's back and forward buttons walk it over
   any dev10x panel (sidebar, status bar, right column, bars). Closed tabs are skipped.

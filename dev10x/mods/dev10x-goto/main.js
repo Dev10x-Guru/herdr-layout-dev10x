@@ -43,6 +43,7 @@ function spaceAvatar(name) {
 }
 
 export const VISITS = "dev10x.visits";
+const REFS = "dev10x.refs";
 const FREQUENT = 6;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
@@ -93,13 +94,17 @@ export default class Picker extends View {
       addrs.forEach(walk);
       return n;
     };
+    // The dev10x sidebar publishes each tab's ticket and PR, so "pay-1704" or "#2404" finds it.
+    const refs = shared(REFS) ?? {};
+    const refWords = (id) => [refs[id]?.ticket, refs[id]?.pr ? `#${refs[id].pr}` : null];
     const groups = spaces().map((w) => {
       const ctxs = w.tabs
         .map((ctx) => {
           const mine = all.filter((a) => a.tab === ctx.id);
-          return { w, ctx, mine, team: teamOf(mine.map((a) => a.address)) };
+          return { w, ctx, mine, team: teamOf(mine.map((a) => a.address)), ref: refWords(ctx.id).filter(Boolean).join(" ") };
         })
-        .filter((c) => !f || [w.name, c.ctx.name, ...c.mine.map((a) => a.program?.name ?? "")].join(" ").toLowerCase().includes(f));
+        .filter((c) => !f || [w.name, c.ctx.name, ...c.mine.map((a) => a.program?.name ?? ""), ...refWords(c.ctx.id)]
+          .filter(Boolean).join(" ").toLowerCase().includes(f));
       return { w, ctxs };
     });
     const busy = groups.filter((p) => p.w.status && p.ctxs.length);
@@ -258,6 +263,7 @@ export default class Picker extends View {
         .child(div().flex_1().truncate().text_color(t.foreground).when(here, (d) => d.font_semibold()).child(r.ctx.name))
         .when(r.ctx.status === "blocked", (el) => el.child(div().text_size(11).text_color(t.blocked).child("needs you")))
         .when(r.ctx.status === "done", (el) => el.child(div().text_size(11).text_color(t.done).child("finished")))
+        .when(!!r.ref, (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child(r.ref)))
         .child(div().text_size(11).text_color(t.dim).child(r.frequent ? r.w.name : who + (r.team ? `  +${r.team}` : "")));
     };
 
