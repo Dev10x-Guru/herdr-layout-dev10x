@@ -14,6 +14,7 @@ This repository ships exactly one layout, `dev10x`. Everything it needs lives in
 | `dev10x/themes/dev10x.json` | The dark theme: Darcula greys, Solarized accents, kitty's terminal colors |
 | `dev10x/mods/dev10x/` | The mod that draws every part of the layout |
 | `dev10x/mods/dev10x-goto/` | Go to…, with the tabs you visit most listed first |
+| `dev10x/mods/dev10x-new/` | A project's `+`: a new worktree session from an issue link, ticket or task |
 | `dev10x/RECIPE.md` | What it shows, how it behaves and how it is built |
 
 ## What you get
@@ -47,9 +48,10 @@ Copy the layout, theme and mod in. These commands overwrite an older copy of
 ```sh
 cp dev10x/layouts/dev10x.json ~/.config/herdr-app/layouts/
 cp dev10x/themes/dev10x.json ~/.config/herdr-app/themes/
-cp -r dev10x/mods/dev10x dev10x/mods/dev10x-goto ~/.config/herdr-app/mods/
+cp -r dev10x/mods/dev10x dev10x/mods/dev10x-goto dev10x/mods/dev10x-new ~/.config/herdr-app/mods/
 herdr-app check ~/.config/herdr-app/mods/dev10x
 herdr-app check ~/.config/herdr-app/mods/dev10x-goto
+herdr-app check ~/.config/herdr-app/mods/dev10x-new
 herdr-app do layout.switch --name dev10x
 ```
 
@@ -57,7 +59,7 @@ To have `Ctrl+Shift+K` open the dev10x Go to…, set
 `"ctrl-shift-k": "mod.open:dev10x-goto"` in `~/.config/herdr-app/keys.json`.
 
 To update, pull and run the same commands. `ctrl-shift-l` cycles back to your
-other layouts. To remove it, delete those four paths.
+other layouts. To remove it, delete those five paths.
 
 ## What it runs
 

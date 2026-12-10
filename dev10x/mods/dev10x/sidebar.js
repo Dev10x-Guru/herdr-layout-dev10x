@@ -373,7 +373,11 @@ export class Sidebar {
       this.control(t, `dx-down-${id}`, "↓", move(1)),
       this.control(t, `dx-new-${id}`, "+", () => {
         run("space.select", { id });
-        openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 });
+        if (p.key.startsWith("[")) {
+          openOverlay({ mod: "dev10x-new", kind: "popup", width: 460, height: 360, props: { repo: p.key } });
+        } else {
+          openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 });
+        }
       }),
     ].filter(Boolean);
   }

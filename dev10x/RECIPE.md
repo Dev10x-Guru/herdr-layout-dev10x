@@ -89,6 +89,13 @@ Left to right, filling the window under the system title bar:
   no session runs.
 - **PINNED** stays above the scrolling tree while its pin icon is filled (the default);
   clicking the icon lets it scroll with the projects again. The choice is remembered.
+- **New session (`mods/dev10x-new/`):** a git project's `+` opens a field for an issue
+  link, a ticket number or any task. Enter makes `<repo>-N` in `.worktrees/` next to the
+  repo (branch `<repo>-N` from `origin/develop`, `development`, `trunk`, `main` or
+  `master`, whichever exists first), opens a space there named after the ticket, the
+  GitHub PR or issue number, or the first words, and starts the starred agent with
+  `/dev10x-coding:work-on <text>`. The star is kept per repo; Claude Code until changed.
+  Projects outside git keep Herdr's new menu.
 - **Go to… (`mods/dev10x-goto/`):** a copy of Herdr's `picker` with a FREQUENT group
   on top: the six tabs visited most, each visit worth half as much per week of age.
   The sidebar counts a visit each time a tab becomes the shown one, in shared
