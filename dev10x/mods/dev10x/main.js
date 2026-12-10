@@ -2,9 +2,11 @@
 //   sidebar: projects > sessions (tabs with agents)   pane: each pane's header
 //   work / question: the stack in the right column     switch: its pills
 //   tabs: the bar above the terminals                  status: the bar below them
+// Over any of them the mouse's back and forward buttons walk the sessions shown.
 
 import { View, div } from "gpui-kit";
 import { props } from "herdr";
+import { historyButtons } from "./history.js";
 import { PaneHeader } from "./pane.js";
 import { Question } from "./question.js";
 import { Sidebar } from "./sidebar.js";
@@ -31,6 +33,6 @@ export default class Dev10x extends View {
   }
 
   render(cx) {
-    return this.part ? this.part.render(cx) : div();
+    return historyButtons(this.part ? this.part.render(cx) : div());
   }
 }

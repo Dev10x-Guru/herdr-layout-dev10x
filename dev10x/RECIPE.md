@@ -104,6 +104,13 @@ Left to right, filling the window under the system title bar:
   The sidebar counts a visit each time a tab becomes the shown one, in shared
   `dev10x.visits` (`{tabId: {count, last}}`); closed tabs drop out. Those tabs are not
   repeated under their space. Bind it with `"ctrl-shift-k": "mod.open:dev10x-goto"`.
+- **Back and forward (`history.js`):** the tabs shown, in order, are a browser-like
+  history in shared `dev10x.history`. The mouse's back and forward buttons walk it over
+  any dev10x panel (sidebar, status bar, right column, bars). Closed tabs are skipped.
+  Only the dev10x panels listen for them; over the terminal itself they do nothing.
+- **Prompt buttons (ask, reflect):** a press shows `…` while sending, `✓` once the
+  text is in the terminal, and `✗` with the reason on hover. A second press while
+  sending is ignored, so the prompt is never typed twice.
 - **Tab names:** a tab running a Claude session is renamed after the session, so Herdr's
   own lists (Go to…, palette) show it instead of the tab's number. A name the person
   gave a tab is kept.

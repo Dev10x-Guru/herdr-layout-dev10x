@@ -2,6 +2,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState, ScrollHandle } from "gpui-base";
 import { agents, exec, openOverlay, panes, run, setAgentOrder, setShared, shared, spaces, theme } from "herdr";
 import { fleet, peerName, refreshFleet, sessionAt } from "./fleet.js";
+import { recordVisit } from "./history.js";
 import { linkRef, mark, strongest, tabStatus } from "./look.js";
 import { prOf, ticketOf } from "./session.js";
 import { loadTrackers, repoUrl, ticketLink } from "./trackers.js";
@@ -269,6 +270,7 @@ export class Sidebar {
     const tab = spaces().find((s) => s.active)?.tabs.find((t) => t.active);
     if (!tab || tab.id === this.visiting) return;
     this.visiting = tab.id;
+    recordVisit(tab.id);
     const ids = new Set(spaces().flatMap((s) => s.tabs.map((t) => t.id)));
     const kept = Object.fromEntries(Object.entries(shared(VISITS) ?? {}).filter(([id]) => ids.has(id)));
     kept[tab.id] = { count: (kept[tab.id]?.count ?? 0) + 1, last: Date.now() };

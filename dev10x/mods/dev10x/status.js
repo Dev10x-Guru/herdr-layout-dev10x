@@ -55,15 +55,37 @@ const PROMPTS = [
   ["reflect", "Reflect on this session and note lessons learned"],
 ];
 
+// What a prompt button last did, by label: "sending", "sent" or the reason it failed.
+const sends = {};
+const SENT_MS = 2500;
+
+// A press shows what happened: a send can wait for the person's unfinished draft, and a
+// second press meanwhile would type the prompt twice.
+function send(label, address, text, cx) {
+  if (sends[label] === "sending") return;
+  sends[label] = "sending";
+  cx.notify();
+  cx.spawn(async (cx) => {
+    const r = await hc(["send", address, text]).catch((e) => ({ code: 1, stderr: `${e}` }));
+    sends[label] = r.code === 0 ? "sent" : (r.stderr.trim().split("\n").pop() || "not sent");
+    cx.notify();
+    cx.timer.after(SENT_MS, (cx) => { delete sends[label]; cx.notify(); });
+  });
+}
+
+const shownAs = (label) => ({ sending: `${label}…`, sent: `${label} ✓` })[sends[label]] ?? (sends[label] ? `${label} ✗` : label);
+
 // The prompt buttons open the powerline: framed buttons on a dark cell, which then points
 // into the next cell. Without a Claude session they are dimmed.
 function promptsCell(address) {
   return { bg: PL.bg1, items: PROMPTS.map(([label, text]) => div().id(`dx-prompt-${label}`).flex_none()
     .h(18).px(8).flex().items_center().rounded(3).border(1).border_color(PL.bg3).font_semibold()
+    .when(sends[label] === "sent", (el) => el.bg(PL.bg3).border_color(PL.fg))
     .when(!address, (el) => el.opacity(0.4))
     .when(!!address, (el) => el.cursor_pointer().hover((s) => s.bg(PL.bg3).border_color(PL.fg))
-      .on_click((_e, cx) => cx.spawn(async () => { await hc(["send", address, text]).catch(() => null); })))
-    .child(label)) };
+      .on_click((_e, cx) => send(label, address, text, cx)))
+    .when(!!sends[label] && !["sending", "sent"].includes(sends[label]), (el) => el.tooltip(sends[label]))
+    .child(shownAs(label))) };
 }
 
 let asks = 0;
