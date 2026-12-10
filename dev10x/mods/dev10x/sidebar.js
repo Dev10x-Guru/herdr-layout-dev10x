@@ -406,12 +406,12 @@ export class Sidebar {
     this.save("sessionOrder", { ...this.sessionOrder, [project]: movedTo(order, dragged, target) });
   }
 
-  // A row can be dragged onto another of the same scope (project roots, pinned sessions, or one
-  // project's sessions); a press and release on the same row is a click.
+  // A drag starts only on a row's grip (`grip`) and lands on another row of the same scope
+  // (project roots, pinned sessions, or one project's sessions), so a click on the row itself
+  // only opens it.
   draggable(t, el, id, key, scope, drop) {
     const target = this.dragging?.scope === scope && this.dragging.key !== key && this.hovered === id;
-    return el.on_mouse_down("left", (_e, cx) => { this.dragging = { scope, key }; cx.notify(); })
-      .on_mouse_up("left", (_e, cx) => {
+    return el.on_mouse_up("left", (_e, cx) => {
         const dragged = this.dragging;
         this.dragging = null;
         if (dragged?.scope === scope && dragged.key !== key) {
@@ -421,6 +421,22 @@ export class Sidebar {
         cx.notify();
       })
       .when(target, (el) => el.border_color(t.accent).bg(t.hover));
+  }
+
+  // The handle at a row's left edge: a press picks the row up. A folding project's caret is its
+  // grip; a leaf shows `≡` while hovered, and otherwise `rest` (a spacer or the tree line).
+  grip(t, rowId, key, scope, rest = null) {
+    const handle = div().id(`${rowId}-grip`).w(14).flex_none().text_size(12).text_color(t.dim)
+      .cursor_grab().hover((s) => s.text_color(t.foreground))
+      .child(this.hovered === rowId || this.dragging?.key === key ? "≡" : "");
+    return this.lift(rest && this.hovered !== rowId ? div().w(14).flex_none().child(rest) : handle, key, scope);
+  }
+
+  lift(el, key, scope) {
+    return el.on_mouse_down("left", (_e, cx) => {
+      this.dragging = { scope, key };
+      cx.notify();
+    });
   }
 
   dragProject(t, el, id, key) {
@@ -459,9 +475,7 @@ export class Sidebar {
     const selected = s.space.active && s.tab.active;
     return this.draggable(t, this.row(t, id, child ? CHILD_PAD : ROOT_PAD, selected), id, s.key, drag.scope, drag.drop)
       .on_click(() => this.open(s))
-      .child(child
-        ? div().w(1).h_full().flex_none().bg(t.border)
-        : div().w(14).flex_none())
+      .child(this.grip(t, id, s.key, drag.scope, child ? div().w(1).h(ROW).bg(t.border) : null))
       .child(mark(t, s.status))
       .child(div().flex_1().min_w(0).truncate()
         .text_color(selected ? t.foreground : t.muted)
@@ -479,7 +493,7 @@ export class Sidebar {
     const selected = s.space.active && s.tab.active;
     return this.dragProject(t, this.row(t, id, ROOT_PAD, selected), id, p.key)
       .on_click(() => this.open(s))
-      .child(div().w(14).flex_none())
+      .child(this.grip(t, id, p.key, "project"))
       .child(mark(t, s.status))
       .child(div().flex_shrink(0).max_w(150).truncate().text_size(ROOT_TEXT).font_bold().text_color(t.foreground).child(p.name))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim)
@@ -496,7 +510,7 @@ export class Sidebar {
     // The row shows the project's main space; only the caret folds it.
     return this.dragProject(t, this.row(t, id, ROOT_PAD, false), id, p.key)
       .on_click(() => run("space.select", { id: p.home.id }))
-      .child(this.caret(t, p.key, open))
+      .child(this.lift(this.caret(t, p.key, open).cursor_grab(), p.key, "project"))
       .child(mark(t, p.status))
       // Project roots are bold in full foreground, so they stand out while scrolling.
       .child(div().flex_1().min_w(0).truncate().text_size(ROOT_TEXT).font_bold().text_color(t.foreground).child(p.name))
