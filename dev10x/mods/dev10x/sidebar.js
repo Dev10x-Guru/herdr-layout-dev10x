@@ -8,6 +8,8 @@ import { prOf, ticketOf } from "./session.js";
 import { loadTrackers, repoUrl, ticketLink } from "./trackers.js";
 
 const ROW = 28;
+// A project root's name is larger than session rows (13) and bold, to stand out while scrolling.
+const ROOT_TEXT = 15;
 // Roots start at ROOT_PAD; a child's guide sits under the root's mark and its mark under the root's name.
 const ROOT_PAD = 6;
 const CHILD_PAD = 32;
@@ -216,10 +218,7 @@ export class Sidebar {
     return [...byKey.values()].map((p) => {
       const name = p.main?.name ?? (p.key.startsWith("space:") ? p.spaces[0].name
         : p.key.startsWith("folder:") ? folderName(p.key.slice(7)) : repoName(p.key));
-      for (const s of p.sessions) {
-        s.project = name;
-        s.main = !!p.main && s.space.id === p.main.id;
-      }
+      for (const s of p.sessions) s.project = name;
       return { ...p, name, home: p.main ?? p.spaces[0], status: strongest(p.sessions.map((s) => s.status)) };
     });
   }
@@ -397,10 +396,8 @@ export class Sidebar {
         : div().w(14).flex_none())
       .child(mark(t, s.status))
       .child(div().flex_1().min_w(0).truncate()
-        .text_color(selected || s.main ? t.foreground : t.muted)
-        // The project's main checkout stands out from its worktrees; semibold alone barely shows.
+        .text_color(selected ? t.foreground : t.muted)
         .when(selected, (el) => el.font_semibold())
-        .when(s.main, (el) => el.font_bold())
         .child(s.label))
       .when(withProject && s.project !== s.label,
         (el) => el.child(div().flex_none().text_size(10.5).text_color(t.dim).child(s.project)))
@@ -416,9 +413,7 @@ export class Sidebar {
       .on_click(() => this.open(s))
       .child(div().w(14).flex_none())
       .child(mark(t, s.status))
-      .child(div().flex_shrink(0).max_w(150).truncate()
-        .when(selected || !!s.status, (el) => el.font_semibold())
-        .text_color(selected || p.home.active ? t.foreground : t.muted).child(p.name))
+      .child(div().flex_shrink(0).max_w(150).truncate().text_size(ROOT_TEXT).font_bold().text_color(t.foreground).child(p.name))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim)
         .child(s.label !== p.name ? s.label : ""))
       .children(this.refs(t, s))
@@ -435,8 +430,8 @@ export class Sidebar {
       .on_click(() => run("space.select", { id: p.home.id }))
       .child(this.caret(t, p.key, open))
       .child(mark(t, p.status))
-      .child(div().flex_1().min_w(0).truncate().font_semibold()
-        .text_color(p.spaces.some((s) => s.active) ? t.foreground : t.muted).child(p.name))
+      // Project roots are bold in full foreground, so they stand out while scrolling.
+      .child(div().flex_1().min_w(0).truncate().text_size(ROOT_TEXT).font_bold().text_color(t.foreground).child(p.name))
       .when(this.projectPins.includes(p.key) && this.hovered !== id,
         (el) => el.child(div().flex_none().text_size(11).text_color(t.blocked).child("★")))
       .child(div().flex_none().text_size(11).text_color(t.dim).child(String(count)))
