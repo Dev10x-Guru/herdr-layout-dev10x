@@ -146,8 +146,13 @@ export default class NewSession extends View {
 
   async nextWorktree() {
     const parent = this.main.split("/").slice(0, -1).join("/");
+    // A number is taken by a worktree folder or by a branch left behind after its worktree went.
     const listed = await git(["worktree", "list", "--porcelain"], this.main, this.on);
-    const taken = [...listed.matchAll(new RegExp(`/${this.name}-(\\d+)$`, "gm"))].map((m) => Number(m[1]));
+    const branches = await git(["for-each-ref", "--format=%(refname:short)", `refs/heads/${this.name}-*`], this.main, this.on);
+    const taken = [
+      ...listed.matchAll(new RegExp(`/${this.name}-(\\d+)$`, "gm")),
+      ...branches.matchAll(new RegExp(`^${this.name}-(\\d+)$`, "gm")),
+    ].map((m) => Number(m[1]));
     const n = Math.max(0, ...taken) + 1;
     return { path: `${parent}/.worktrees/${this.name}-${n}`, branch: `${this.name}-${n}` };
   }
