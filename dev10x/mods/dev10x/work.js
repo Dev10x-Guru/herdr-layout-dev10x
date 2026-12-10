@@ -1,8 +1,8 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, panes, run, settings, theme } from "herdr";
-import { sessionAt } from "./fleet.js";
-import { activeSpace, activeTab, card, chip, currentStatus, currentTarget, heading, mark, programIcon, quiet, shortPath, since, tabName, tabStatus } from "./look.js";
+import { peerName, sessionAt } from "./fleet.js";
+import { activeSpace, activeTab, card, chip, currentStatus, currentTarget, heading, mark, programIcon, quiet, selectable, shortPath, since, tabName, tabStatus } from "./look.js";
 import { prOf, SessionWatch, ticketOf } from "./session.js";
 
 const POLL_MS = 5000;
@@ -26,13 +26,14 @@ export function checksOf(rollup) {
 function fact(t, label, value) {
   return h_flex().flex_none().gap(10).text_size(12)
     .child(div().w(64).flex_none().text_color(t.dim).child(label))
-    .child(div().flex_1().min_w(0).truncate().text_color(value ? t.foreground : t.dim).child(value || "—"));
+    .child(div().flex_1().min_w(0).text_color(value ? t.foreground : t.dim)
+      .child(selectable(`dx-fact-${label}`, value || "—")));
 }
 
-function line(t, left, text, color) {
-  return h_flex().flex_none().gap(8).items_center().text_size(12)
+function line(t, id, left, text, color) {
+  return h_flex().flex_none().gap(8).text_size(12)
     .child(left)
-    .child(div().flex_1().min_w(0).truncate().text_color(color ?? t.foreground).child(text));
+    .child(div().flex_1().min_w(0).text_color(color ?? t.foreground).child(selectable(id, text)));
 }
 
 // The shown tab's folder and branch: its focused terminal, else its first one.
@@ -113,20 +114,20 @@ export class Work {
     const open = s.tasks.filter((k) => k.status !== "completed");
     const done = s.tasks.filter((k) => k.status === "completed");
     return card(t, "Tasks", `${done.length}/${s.tasks.length} done`, [
-      ...open.map((k) => line(t, mark(t, TASK_MARK[k.status] ?? "idle"), k.subject)),
+      ...open.map((k, i) => line(t, `dx-task-${i}`, mark(t, TASK_MARK[k.status] ?? "idle"), k.subject)),
       done.length > 0
         ? div().id("dx-tasks-done").flex_none().text_size(11.5).text_color(t.dim).hover((st) => st.text_color(t.foreground))
           .on_click((_e, cx) => { this.showDone = !this.showDone; cx.notify(); })
           .child(`${this.showDone ? "▾" : "▸"} ${done.length} completed`)
         : null,
-      ...(this.showDone ? done.map((k) => line(t, mark(t, "done"), k.subject, t.muted)) : []),
+      ...(this.showDone ? done.map((k, i) => line(t, `dx-task-done-${i}`, mark(t, "done"), k.subject, t.muted)) : []),
     ].filter(Boolean));
   }
 
   waitingCard(t, s) {
     return card(t, currentStatus() === "blocked" ? "Waiting to run" : "Running", s.waiting.name, [
       div().text_size(12).font_family(settings().font_family ?? "JetBrains Mono").text_color(t.foreground)
-        .child(s.waiting.target || "—"),
+        .child(selectable("dx-work-target", s.waiting.target || "—")),
     ]);
   }
 
@@ -166,7 +167,7 @@ export class Work {
         .child(fact(t, "Ticket", ticketOf(branch) ?? ticketOf(running?.name)))
         .child(fact(t, "Folder", shortPath(w?.cwd)))
         .when(!!tab.working_since, (el) => el.child(fact(t, "Working", since(tab.working_since))))
-        .child(fact(t, "Session", running?.name ?? (s ? s.title || s.sessionId?.slice(0, 8) : ""))))
+        .child(fact(t, "Session", peerName(running) ??(s ? s.title || s.sessionId?.slice(0, 8) : ""))))
       .child(this.prCard(t, w, pr))
       .when(mine.length > 0, (el) => el.child(this.agentsCard(t, mine)))
       .when(!!s && s.tasks.length > 0, (el) => el.child(this.tasksCard(t, s)))

@@ -1,9 +1,11 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { hc, run, settings, theme } from "herdr";
-import { sessionAt } from "./fleet.js";
-import { activeTab, button, card, currentStatus, currentTarget, goTo, heading, mark, quiet, waitingHere } from "./look.js";
+import { peerName, sessionAt } from "./fleet.js";
+import { activeTab, button, card, currentStatus, currentTarget, goTo, heading, KEY_COMMANDS, keyFor, mark, quiet, selectable, waitingHere } from "./look.js";
 import { SessionWatch } from "./session.js";
+
+const withKey = (label, command) => [label, keyFor(command)].filter(Boolean).join("  ·  ");
 
 // Claude Code's question picker opens on the first option: arrow down to the chosen one, Enter.
 const keysFor = (index) => [...Array(index).fill("down"), "enter"];
@@ -40,13 +42,13 @@ export class Question {
     if (single) {
       const q = questions[0];
       return v_flex().flex_none().gap(8)
-        .child(div().text_size(13).text_color(t.foreground).child(q.question))
+        .child(div().text_size(13).text_color(t.foreground).child(selectable("dx-q-text", q.question)))
         .children((q.options ?? []).map((o, i) =>
           option(t, `dx-opt-${i}`, o.label, o.description, this.choose(agent, call, i, o.label))));
     }
     return v_flex().flex_none().gap(8).children(questions.map((q, i) => card(t, q.header || `Question ${i + 1}`,
       q.multiSelect ? "pick several" : null, [
-        div().text_size(12.5).text_color(t.foreground).child(q.question),
+        div().text_size(12.5).text_color(t.foreground).child(selectable(`dx-q-text-${i}`, q.question)),
         ...(q.options ?? []).map((o) => div().text_size(12).text_color(t.muted).child(`• ${o.label}`)),
       ])))
       .child(quiet(t, "Several questions or several picks: answer in its terminal."));
@@ -55,7 +57,7 @@ export class Question {
   permissionView(t, waiting) {
     return card(t, `${waiting.name} wants to run`, null, [
       div().text_size(12).font_family(settings().font_family ?? "JetBrains Mono").text_color(t.foreground)
-        .child(waiting.target || "—"),
+        .child(selectable("dx-q-target", waiting.target || "—")),
     ]);
   }
 
@@ -86,17 +88,18 @@ export class Question {
           .child(mark(t, "blocked"))
           .child(div().flex_1().min_w(0).truncate().text_size(14).font_semibold().text_color(t.blocked)
             .child(`${agent.agent?.program.name ?? "Claude Code"} needs you`)))
-        .child(quiet(t, [running?.name ?? agent.agent?.title ?? s?.title ?? tab?.name, running?.waitingFor].filter(Boolean).join(" · ")))
+        .child(div().text_size(12).text_color(t.muted).child(selectable("dx-q-who",
+          [peerName(running) ?? agent.agent?.title ?? s?.title ?? tab?.name, running?.waitingFor].filter(Boolean).join(" · "))))
         .when(!!sent, (el) => el.child(div().text_size(12).text_color(sent.error ? t.blocked : t.muted)
           .child(sent.error ? `Couldn't answer: ${sent.error}` : `Sent: ${sent.label}`)))
         .when(!done && !!s?.question, (el) => el.child(this.questionView(t, agent, waiting.id, s.question)))
         .when(!!waiting && !s?.question, (el) => el.child(this.permissionView(t, waiting)))
         .when(!s, (el) => el.child(quiet(t, "Its Claude session isn't readable here: answer in its terminal.")))
         .child(h_flex().flex_none().gap(8)
-          .child(button(t, "dx-question-focus", "Go to its terminal",
+          .child(button(t, "dx-question-focus", withKey("Go to its terminal", "focus-waiting"),
             () => run("pane.focus", { terminal: agent.address })))
-          .when(elsewhere.length > 0, (el) => el.child(button(t, "dx-question-next", "Next waiting",
-            () => goTo(elsewhere[0])))));
+          .when(elsewhere.length > 0, (el) => el.child(button(t, "dx-question-next", withKey("Next waiting", "next-waiting"),
+            () => KEY_COMMANDS["next-waiting"]()))));
     }
 
     return body

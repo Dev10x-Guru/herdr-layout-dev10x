@@ -85,6 +85,24 @@ async function parentsOf(pids) {
   return parents;
 }
 
+// Claude's peer address is "<name> [<ref>]", the ref being sha256("session:" + its messaging socket)
+// cut to 6 hex chars, as ListAgents and the Claude statusline show it.
+const refs = new Map();
+const REF_SCRIPT = 'p=$(jq -r ".messagingSocketPath // empty" "$HOME/.claude/sessions/$1.json") && [ -n "$p" ] '
+  + '&& printf "session:%s" "$p" | sha256sum | cut -c1-6';
+
+async function refOf(pid) {
+  if (!refs.has(pid)) {
+    const r = await exec("sh", ["-c", REF_SCRIPT, "ref", String(pid)]).catch(() => null);
+    const ref = r?.code === 0 ? r.stdout.trim() : "";
+    if (!ref) return null;
+    refs.set(pid, ref);
+  }
+  return refs.get(pid);
+}
+
+export const peerName = (session) => (session?.ref ? `${session.name} [${session.ref}]` : session?.name ?? null);
+
 function publish(next) {
   const { at: _at, ...now } = next;
   const { at: _was, ...was } = fleet();
@@ -112,7 +130,7 @@ export async function refreshFleet() {
     const pid = t?.foreground?.pid ?? null;
     const session = byPid.get(pid) ?? byParent.get(pid);
     if (!session) continue;
-    byAddress[p.terminal] = session;
+    byAddress[p.terminal] = { ...session, ref: await refOf(session.pid) };
     here.add(session.sessionId);
     linked.set(p.terminal, session.sessionId);
     checked.add(p.terminal);
