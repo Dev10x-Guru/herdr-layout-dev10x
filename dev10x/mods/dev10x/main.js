@@ -41,6 +41,10 @@ export default class Dev10x extends View {
     this.part?.init?.(cx);
   }
 
+  async close(cx) {
+    await this.part?.close?.(cx);
+  }
+
   render(cx) {
     const el = this.part ? this.part.render(cx) : div();
     return props()?.role === HISTORY_ROLE ? historyButtons(el) : el;

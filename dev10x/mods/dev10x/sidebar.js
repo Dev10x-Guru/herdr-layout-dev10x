@@ -3,7 +3,7 @@ import { h_flex, v_flex, Input, InputState, ScrollHandle } from "gpui-base";
 import { agents, exec, openOverlay, panes, run, setAgentOrder, settings, setShared, shared, spaces, theme } from "herdr";
 import { fleet, isGemini, peerName, refreshFleet, sessionAt } from "./fleet.js";
 import { BOARD, openBoard } from "./board.js";
-import { Desk } from "./desk.js";
+import { Desk, PULL_REQUESTS } from "./desk.js";
 import { recordVisit } from "./history.js";
 import { linkRef, mark, movedTo, strongest, tabStatus } from "./look.js";
 import { NAME, NICKNAME, loadSettings, openOrchestrator, orchestratorSpace } from "./orchestrator.js";
@@ -80,14 +80,22 @@ export const CURRENT = "dev10x.current";
 export const REVEAL = "dev10x.reveal";
 const VISITS = "dev10x.visits";
 const REFS = "dev10x.refs";
+// Herdr keeps a sidebar copy per space it has shown. One of them, the leader, does the
+// window's background work; the others only draw. setShared re-renders every mod, so the
+// lease is renewed rarely, and a closing leader gives it up at once.
+const LEADER = "dev10x.sidebar.leader";
+const LEASE_MS = 10000;
+const LEASE_LOST_MS = 25000;
 
 export class Sidebar {
   init(cx) {
     this.git = {};
     this.looking = false;
     this.prs = {};
+    this.id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    this.leader = false;
     this.desk = new Desk();
-    this.desk.start(cx, (cx) => this.fetchPrs(cx));
+    this.desk.start(cx, (cx) => this.fetchPrs(cx), [PULL_REQUESTS]);
     this.fetching = false;
     this.reading = false;
     this.hovered = null;
@@ -110,7 +118,14 @@ export class Sidebar {
     this.input = InputState.new({ placeholder: "Filter by name, branch, ticket" });
     this.input.on("change", (_e, cx) => { this.query = this.input.value(); cx.notify(); });
     cx.timer.every(2000, (cx) => this.look(cx));
-    cx.timer.every(1000, () => {
+    cx.timer.every(1000, (cx) => {
+      const was = this.leader;
+      this.leader = this.lead();
+      if (!this.leader) return;
+      if (!was) {
+        this.readFleet(cx);
+        this.fetchPrs(cx);
+      }
       const projects = this.projects();
       this.publishCurrent(projects);
       this.nameTabs(projects);
@@ -118,11 +133,27 @@ export class Sidebar {
       this.publishBoard(projects);
       this.countVisit();
     });
-    cx.timer.every(FLEET_MS, (cx) => this.readFleet(cx));
+    cx.timer.every(FLEET_MS, (cx) => this.leader && this.readFleet(cx));
     cx.timer.every(30000, (cx) => this.fetchPrs(cx));
-    cx.timer.after(3000, (cx) => this.fetchPrs(cx));
     this.look(cx);
-    this.readFleet(cx);
+  }
+
+  // The lease names its holder and when it was last renewed. Taking a free or lost lease
+  // counts from the next tick, so of two copies taking it at once only the last one leads.
+  lead() {
+    const now = Date.now();
+    const lease = shared(LEADER);
+    if (lease?.id === this.id) {
+      if (now - lease.at > LEASE_MS) setShared(LEADER, { id: this.id, at: now });
+      return true;
+    }
+    if (lease && now - lease.at < LEASE_LOST_MS) return false;
+    setShared(LEADER, { id: this.id, at: now });
+    return false;
+  }
+
+  async close() {
+    if (shared(LEADER)?.id === this.id) setShared(LEADER, null);
   }
 
   save(name, list) {
@@ -173,6 +204,7 @@ export class Sidebar {
       .filter((s) => !s.space.machine && s.cwd && s.branch && !NO_PR.has(s.branch));
     if (!wanted.length) return;
     if (this.desk.online) {
+      if (!this.leader) return;
       this.desk.send("Watch", { pullRequests: wanted.map((s) => ({ cwd: s.cwd, branch: s.branch })) });
       return;
     }

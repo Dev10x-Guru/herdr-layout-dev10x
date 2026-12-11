@@ -283,6 +283,14 @@ Left to right, filling the window under the system title bar:
 - A daemon the mod started holds the port, and the systemd unit then exits at once and keeps
   restarting. That's why `desk.js` asks systemd first when the unit is enabled.
 - A unit gets a bare PATH: set it in the unit and resolve `gh` to an absolute path at start.
+- Herdr keeps a mod copy running for every space and tab it has shown (13 sidebars in a
+  busy window), and `setShared` re-renders all of them. So one sidebar leads (lease
+  `dev10x.sidebar.leader` in shared, renewed every 10s, lost after 25s, given up in
+  `close`): only it polls `claude agents`, publishes, names tabs, counts visits and sends
+  `Watch`. A hidden board reads nothing and renders an empty `div`. A part re-renders only
+  for daemon patches to the collections it draws.
+- `panes()` gives a mod's pane no title: find the Board tab by name in `spaces()`, as a tab
+  with no terminal pane. Looking it up in `panes()` opened a new Board on every click.
 
 ## Done when
 

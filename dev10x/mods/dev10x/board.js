@@ -6,8 +6,8 @@
 // without the daemon the board reads them itself.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { panes, run, shared, theme } from "herdr";
-import { Desk } from "./desk.js";
+import { panes, run, shared, spaces, theme } from "herdr";
+import { Desk, RECAPS } from "./desk.js";
 import { mark, since } from "./look.js";
 import { load, sessionOf } from "./session.js";
 
@@ -73,25 +73,57 @@ function problems(pr) {
   return out;
 }
 
-// One board tab is enough: show it if it is open, else open it in the shown space.
+// A board tab is named Board and holds no terminal. Its mod pane carries no title in
+// panes(), so the tab is found by name in spaces().
+const isBoardTab = (tab, ps) => tab.name === TAB_NAME && !ps.some((p) => p.tab === tab.id && p.terminal);
+
+const boardTabs = () => {
+  const ps = panes();
+  return spaces().flatMap((space) => space.tabs.filter((tab) => isBoardTab(tab, ps)).map((tab) => ({ space, tab })));
+};
+
+// One board tab is enough: show the open one, in whichever space it is, else open it in
+// the shown space.
 export function openBoard() {
-  const open = panes().find((p) => p.mod === "dev10x" && p.title === TAB_NAME);
+  const open = boardTabs()[0];
   if (open) {
-    run("tab.select", { id: open.tab });
+    run("space.select", { id: open.space.id });
+    run("tab.select", { id: open.tab.id });
     return;
   }
   run("tab.new", { name: TAB_NAME, mod: "dev10x", props: { role: "board" } });
 }
 
+// A board nobody looks at does nothing: Herdr keeps a hidden tab's copy running.
+const boardShown = () => {
+  const tab = spaces().find((s) => s.active)?.tabs.find((t) => t.active);
+  return !!tab && isBoardTab(tab, panes());
+};
+
+// "how long since" on the cards only moves by the minute.
+const SINCE_MS = 30000;
+// A card keeps its transcript while its session runs; all are looked up again this often.
+const RESOLVE_ALL_MS = 60000;
+
 export class Board {
   init(cx) {
     this.recaps = {};
     this.paths = JSON.parse(localStorage.getItem(PATHS) ?? "{}");
+    this.shown = boardShown();
+    this.resolvedAt = 0;
     this.desk = new Desk();
-    this.desk.start(cx, () => this.watch());
-    cx.timer.every(1000, (cx) => cx.notify());
-    cx.timer.after(300, (cx) => this.readRecaps(cx));
-    cx.timer.every(RECAP_MS, (cx) => this.readRecaps(cx));
+    this.desk.start(cx, () => this.shown && this.watch(), [RECAPS]);
+    cx.timer.every(1000, (cx) => {
+      const was = this.shown;
+      this.shown = boardShown();
+      if (this.shown && !was) {
+        this.readRecaps(cx);
+        cx.notify();
+      }
+    });
+    if (this.shown) cx.timer.after(300, (cx) => this.readRecaps(cx));
+    cx.timer.every(SINCE_MS, (cx) => this.shown && cx.notify());
+    cx.timer.every(RECAP_MS, (cx) => this.shown && this.readRecaps(cx));
   }
 
   // Tells the daemon which transcripts to follow; it drops any not sent for a few minutes.
@@ -107,7 +139,13 @@ export class Board {
       try {
         const paths = {};
         const recaps = {};
+        const all = !this.desk.online || Date.now() - this.resolvedAt > RESOLVE_ALL_MS;
+        if (all) this.resolvedAt = Date.now();
         for (const c of (shared(BOARD) ?? []).filter((c) => c.claude && c.address)) {
+          if (!all && this.paths[c.key]?.path) {
+            paths[c.key] = this.paths[c.key];
+            continue;
+          }
           const file = await sessionOf({ address: c.address }).catch(() => null);
           if (!file) continue;
           paths[c.key] = { path: file.path, cwd: c.cwd ?? "" };
@@ -184,6 +222,8 @@ export class Board {
 
   render() {
     const t = theme();
+    // Every setShared re-renders every mod, hidden copies too.
+    if (!this.shown) return div().size_full().bg(t.canvas ?? t.background);
     const cards = shared(BOARD) ?? [];
     const byLane = Object.fromEntries(LANES.map((l) => [l.key, []]));
     for (const c of cards) byLane[laneOf(c)].push(c);
