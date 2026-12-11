@@ -1,0 +1,168 @@
+// The board: every session as a card in a column by what it needs next, like a kanban.
+// The sidebar already knows each session's status and PR, so it publishes the cards in
+// shared `dev10x.board`; the board sorts and draws them, and adds what each Claude session
+// is doing from its transcript, as Overwatch's overview does.
+import { div } from "gpui-kit";
+import { h_flex, v_flex } from "gpui-base";
+import { panes, run, shared, theme } from "herdr";
+import { mark, since } from "./look.js";
+import { load, sessionOf } from "./session.js";
+
+export const BOARD = "dev10x.board";
+const TAB_NAME = "Board";
+// A transcript is read again only when it grew (load() keys on its size), so this is cheap.
+const RECAP_MS = 15000;
+const SAID_CHARS = 220;
+const MAX_STEPS = 12;
+
+const lastParagraph = (text) => {
+  const said = text.split(/\n\s*\n/).map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean).at(-1) ?? "";
+  return said.length > SAID_CHARS ? `${said.slice(0, SAID_CHARS).trimEnd()}…` : said;
+};
+
+// Tasks done of all, the one in progress, the agent's last paragraph and its open question.
+async function recapOf(address) {
+  const file = await sessionOf({ address }).catch(() => null);
+  if (!file) return null;
+  const data = await load(file).catch(() => null);
+  if (!data) return null;
+  const said = data.messages.filter((m) => m.role === "assistant").at(-1)?.text ?? "";
+  return {
+    done: data.tasks.filter((t) => t.status === "completed").length,
+    total: data.tasks.length,
+    current: data.tasks.find((t) => t.status === "in_progress")?.subject ?? "",
+    said: lastParagraph(said),
+    question: data.question?.[0]?.question ?? null,
+  };
+}
+
+const LANES = [
+  { key: "needs", title: "NEEDS YOU", color: "blocked" },
+  { key: "working", title: "WORKING", color: "working" },
+  { key: "review", title: "IN REVIEW", color: "accent" },
+  { key: "ready", title: "READY TO MERGE", color: "done" },
+  { key: "idle", title: "IDLE", color: "idle" },
+];
+
+const BLOCKING_REVIEW = new Set(["CHANGES_REQUESTED", "REVIEW_REQUIRED"]);
+
+// Needs you comes first whatever the PR says; then what the agent does; then the PR.
+export function laneOf(card) {
+  if (card.status === "blocked") return "needs";
+  if (card.status === "working") return "working";
+  const pr = card.pr;
+  if (pr?.state !== "OPEN") return "idle";
+  const green = !pr.checks.failed && !pr.checks.running;
+  return green && pr.mergeable !== "CONFLICTING" && !BLOCKING_REVIEW.has(pr.review) ? "ready" : "review";
+}
+
+// What stands between a PR and its merge, worst first.
+function problems(pr) {
+  if (!pr || pr.state !== "OPEN") return [];
+  const out = [];
+  if (pr.checks.failed) out.push({ text: `CI ✗ ${pr.checks.failed}`, color: "danger" });
+  if (pr.mergeable === "CONFLICTING") out.push({ text: "conflict", color: "danger" });
+  if (pr.review === "CHANGES_REQUESTED") out.push({ text: "changes requested", color: "blocked" });
+  if (pr.review === "REVIEW_REQUIRED") out.push({ text: "awaiting review", color: "dim" });
+  if (pr.checks.running) out.push({ text: `CI … ${pr.checks.running}`, color: "dim" });
+  return out;
+}
+
+// One board tab is enough: show it if it is open, else open it in the shown space.
+export function openBoard() {
+  const open = panes().find((p) => p.mod === "dev10x" && p.title === TAB_NAME);
+  if (open) {
+    run("tab.select", { id: open.tab });
+    return;
+  }
+  run("tab.new", { name: TAB_NAME, mod: "dev10x", props: { role: "board" } });
+}
+
+export class Board {
+  init(cx) {
+    this.recaps = {};
+    cx.timer.every(1000, (cx) => cx.notify());
+    cx.timer.after(300, (cx) => this.readRecaps(cx));
+    cx.timer.every(RECAP_MS, (cx) => this.readRecaps(cx));
+  }
+
+  readRecaps(cx) {
+    if (this.reading) return;
+    this.reading = true;
+    cx.spawn(async (cx) => {
+      const next = {};
+      for (const c of (shared(BOARD) ?? []).filter((c) => c.claude && c.address)) {
+        next[c.key] = await recapOf(c.address);
+      }
+      this.recaps = next;
+      this.reading = false;
+      cx.notify();
+    });
+  }
+
+  recap(t, c) {
+    const r = this.recaps[c.key];
+    if (!r) return null;
+    const steps = Math.min(r.total, MAX_STEPS);
+    const lit = r.total ? Math.round((r.done / r.total) * steps) : 0;
+    return v_flex().gap(5)
+      .when(!!r.question && c.status === "blocked", (el) => el.child(div().text_size(12).text_color(t.blocked)
+        .child(`? ${r.question}`)))
+      .when(r.total > 0, (el) => el.child(v_flex().gap(3)
+        .child(h_flex().gap(6).text_size(11).text_color(t.dim)
+          .child(div().flex_none().text_color(t.foreground).child(`${r.done}/${r.total}`))
+          .child(div().flex_1().min_w(0).truncate().child(r.current)))
+        .child(h_flex().gap(2).children(Array.from({ length: steps }, (_, i) =>
+          div().flex_1().h(4).rounded(2).bg(i < lit ? t.working : t.border))))))
+      .when(!!r.said, (el) => el.child(div().text_size(11.5).text_color(t.muted ?? t.dim).child(r.said)));
+  }
+
+  card(t, c) {
+    const merged = c.pr && c.pr.state !== "OPEN" ? c.pr.state.toLowerCase() : null;
+    return v_flex().id(`dx-card-${c.key}`).p(10).gap(6).rounded(6).border(1).border_color(t.border)
+      .bg(t.background).cursor_pointer().hover((s) => s.border_color(t.accent))
+      .on_click(() => {
+        run("space.select", { id: c.space });
+        run("tab.select", { id: c.tab });
+      })
+      .child(h_flex().gap(6).items_center()
+        .child(mark(t, c.status))
+        .child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(c.label))
+        .child(div().flex_none().text_size(11).text_color(t.dim).child(since(c.since))))
+      .child(h_flex().gap(6).items_center().text_size(11.5).text_color(t.muted ?? t.dim)
+        .child(div().flex_1().min_w(0).truncate().child(c.project))
+        .when(!!c.ticket, (el) => el.child(div().flex_none().text_color(t.foreground).child(c.ticket)))
+        .when(!!c.pr, (el) => el.child(div().flex_none().text_color(t.accent).child(`#${c.pr.number}`))))
+      .when(!!merged, (el) => el.child(div().text_size(11).text_color(t.dim).child(`PR ${merged}`)))
+      .children([this.recap(t, c)].filter(Boolean))
+      .child(h_flex().flex_wrap().gap(4).children(problems(c.pr).map((p) => {
+        const color = t[p.color] ?? t.dim;
+        return div().px(6).h(18).flex().items_center().rounded(5).bg(color + "26")
+          .text_size(10.5).font_semibold().text_color(color).child(p.text);
+      })));
+  }
+
+  lane(t, lane, cards) {
+    const color = t[lane.color] ?? t.accent;
+    return v_flex().flex_1().min_w(0).h_full().rounded(8).bg(t.chrome)
+      .child(h_flex().flex_none().px(12).py(10).gap(8).items_center().border_b(2).border_color(color)
+        .child(div().text_size(12).font_semibold().text_color(t.foreground).child(lane.title))
+        .child(div().px(6).rounded(8).bg(color + "33").text_size(11).text_color(t.foreground).child(String(cards.length))))
+      .child(v_flex().id(`dx-lane-${lane.key}`).flex_1().min_h(0).p(8).gap(8).overflow_y_scrollbar().mode("hover")
+        .children(cards.length ? cards.map((c) => this.card(t, c))
+          : [div().px(4).text_size(12).text_color(t.dim).child("Nothing here")]));
+  }
+
+  render() {
+    const t = theme();
+    const cards = shared(BOARD) ?? [];
+    const byLane = Object.fromEntries(LANES.map((l) => [l.key, []]));
+    for (const c of cards) byLane[laneOf(c)].push(c);
+    for (const list of Object.values(byLane)) list.sort((a, b) => (b.since ?? 0) - (a.since ?? 0));
+    return v_flex().size_full().bg(t.canvas ?? t.background).p(12).gap(10)
+      .child(h_flex().flex_none().items_center().gap(10)
+        .child(div().text_size(14).font_semibold().text_color(t.foreground).child("Dev10x board"))
+        .child(div().text_size(12).text_color(t.dim).child(`${cards.length} sessions · click a card to open it`)))
+      .child(h_flex().flex_1().min_h(0).gap(10).children(LANES.map((l) => this.lane(t, l, byLane[l.key]))));
+  }
+}

@@ -210,7 +210,7 @@ export async function prOf(cwd, branch, ttl = PR_TTL_MS) {
   const key = `${cwd}\n${branch}`;
   const hit = prs.get(key);
   if (hit && Date.now() - hit.at < ttl) return hit.value;
-  const r = await exec("gh", ["pr", "view", branch, "--json", "number,title,state,url,headRefOid,statusCheckRollup"], { cwd }).catch(() => null);
+  const r = await exec("gh", ["pr", "view", branch, "--json", "number,title,state,url,headRefOid,statusCheckRollup,reviewDecision,mergeable"], { cwd }).catch(() => null);
   let value = null;
   try { value = r?.code === 0 ? JSON.parse(r.stdout) : null; } catch { value = null; }
   if (value) value.previews = await previewsOf(value);

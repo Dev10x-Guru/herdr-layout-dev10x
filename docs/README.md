@@ -10,6 +10,7 @@ How to build it lives in [`dev10x/RECIPE.md`](../dev10x/RECIPE.md).
   with the page that describes it.
 - [Sidebar](sidebar.md): the Orchestrator row, PINNED, PROJECTS, the filter,
   rows, ordering and clicks.
+- [Board](board.md): every session as a card in kanban columns.
 - [Status bar](status-bar.md): the powerline, its buttons, links, previews and
   quota.
 - [Sessions](sessions.md): names, new sessions, Go to, history, keys,

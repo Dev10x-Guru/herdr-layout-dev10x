@@ -2,12 +2,14 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState, ScrollHandle } from "gpui-base";
 import { agents, exec, openOverlay, panes, run, setAgentOrder, settings, setShared, shared, spaces, theme } from "herdr";
 import { fleet, isGemini, peerName, refreshFleet, sessionAt } from "./fleet.js";
+import { BOARD, openBoard } from "./board.js";
 import { recordVisit } from "./history.js";
 import { linkRef, mark, movedTo, strongest, tabStatus } from "./look.js";
 import { NAME, NICKNAME, loadSettings, openOrchestrator, orchestratorSpace } from "./orchestrator.js";
 import { prOf, ticketOf } from "./session.js";
 import { openSettings } from "./settings.js";
 import { loadTrackers, repoUrl, ticketLink } from "./trackers.js";
+import { checksOf } from "./work.js";
 
 const ROW = 28;
 // PINNED's height until its border is dragged; past it, PINNED scrolls on its own.
@@ -110,6 +112,7 @@ export class Sidebar {
       this.publishCurrent(projects);
       this.nameTabs(projects);
       this.publishRefs(projects);
+      this.publishBoard(projects);
       this.countVisit();
     });
     cx.timer.every(FLEET_MS, (cx) => this.readFleet(cx));
@@ -192,7 +195,7 @@ export class Sidebar {
       // A Claude session belongs where it runs, not where its space's first terminal was opened.
       const where = whereKey(space, session?.cwd || cwd || place(space, ps));
       return {
-        key: tab.id, space, tab, agents: list.filter((a) => a.tab === tab.id), status, branch, cwd, where, label, session,
+        key: tab.id, space, tab, address: pane?.terminal ?? null, agents: list.filter((a) => a.tab === tab.id), status, branch, cwd, where, label, session,
         ticket: ticketOf(branch) ?? ticketOf(session?.name), pr: this.prs[`${cwd}\n${branch}`] ?? null,
       };
     };
@@ -307,6 +310,22 @@ export class Sidebar {
     if (text === this.refsText) return;
     this.refsText = text;
     setShared(REFS, refs);
+  }
+
+  // Every session as a board card, written only when one changes.
+  publishBoard(projects) {
+    const cards = projects.flatMap((p) => p.sessions.map((s) => ({
+      key: s.key, space: s.space.id, tab: s.tab.id, address: s.address, label: s.label, project: p.name,
+      status: s.status, ticket: s.ticket, since: s.tab.changed_at, claude: !!s.session,
+      pr: s.pr ? {
+        number: s.pr.number, state: s.pr.state, review: s.pr.reviewDecision || null,
+        mergeable: s.pr.mergeable ?? null, checks: checksOf(s.pr.statusCheckRollup),
+      } : null,
+    })));
+    const text = JSON.stringify(cards);
+    if (text === this.boardText) return;
+    this.boardText = text;
+    setShared(BOARD, cards);
   }
 
   publishCurrent(projects) {
@@ -712,6 +731,10 @@ export class Sidebar {
       .child(h_flex().items_center().justify_between()
         .child(div().text_size(11).font_semibold().text_color(t.dim).child("DEV10X DESK"))
         .child(h_flex().gap(2).items_center()
+          .child(div().id("dx-board").px(6).rounded(3).text_size(12).text_color(t.foreground)
+            .hover((s) => s.bg(t.hover))
+            .on_click(() => openBoard())
+            .child("▦ Board"))
           .child(div().id("dx-settings").p(4).rounded(3).text_color(t.dim)
             .hover((s) => s.bg(t.hover).text_color(t.foreground))
             .on_click(() => openSettings())

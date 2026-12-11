@@ -5,7 +5,8 @@ waits for you on top.
 
 ## Header
 
-- "DEV10X DESK", the gear and `+`. The gear opens
+- "DEV10X DESK", `▦ Board`, the gear and `+`. `▦ Board` opens the
+  [board](board.md). The gear opens
   [Dev10x settings](orchestrator.md#dev10x-settings), which has a "Herdr
   settings…" button; `+` makes a new space.
 - The headline says "Nothing waits for you", or `◆ N need you` with "Show only

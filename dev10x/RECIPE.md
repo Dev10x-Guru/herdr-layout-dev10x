@@ -15,7 +15,7 @@ terminal colors.
 Left to right, filling the window under the system title bar:
 
 1. **The sidebar**, 300px wide (drag between 220 and 520px), on `chrome`.
-   - Header: "DEV10X DESK" (11px, `dim`) with a cog that opens Dev10x settings
+   - Header: "DEV10X DESK" (11px, `dim`) with `▦ Board` (see **Board** below), a cog that opens Dev10x settings
      (with Herdr's settings one click away) and a `+` for a new space; a 17px bold
      line "Nothing waits for you", or `◆ N need(s) you` in `blocked` with a
      "Show only these" toggle; a meta line with a dot and
@@ -186,6 +186,19 @@ Left to right, filling the window under the system title bar:
   showing a shell whose session runs nowhere, it types `claude --resume <id>` there,
   one terminal a second so a reboot doesn't start every agent at once.
   A session ended while the layout watched drops its label and stays ended.
+- **Board (`board.js`, role `board`):** `▦ Board` runs `tab.new {name: "Board", mod: "dev10x",
+  props: {role: "board"}}`, or `tab.select`s the open one (a pane with `mod` dev10x titled
+  Board). The sidebar publishes every session as a card in shared `dev10x.board` (only on
+  change): keys, address, label, project, status, ticket, `tab.changed_at`, and the PR's
+  state, `reviewDecision`, `mergeable` and `checksOf(statusCheckRollup)` (`gh pr view` asks for
+  the two extra fields). Five columns on `chrome`, a 2px top line in the column's color: a card
+  goes to the first that fits, blocked, working, ready to merge (open, no failed or running
+  check, not CONFLICTING, review not CHANGES_REQUESTED or REVIEW_REQUIRED), in review (any
+  other open PR), idle. Badges at `color + "26"` name what blocks the merge. For a Claude
+  session the board reads the transcript every 15s through `sessionOf` and `load` (cached by
+  size), as Overwatch's overview does (Dev10x-Claude PR 2021): the open question, tasks done of
+  all with a bar of up to 12 steps and the task in progress, and the last paragraph cut at 220
+  characters.
 - **Gemini CLI:** Gemini has no `claude agents` of its own. A pane whose `program.key` is
   `gemini` is a session row (`isGemini` in `fleet.js`), and its status is the glyph
   Gemini puts first in the title with `ui.showStatusInTitle`: `✋` blocked, `✦` working,
