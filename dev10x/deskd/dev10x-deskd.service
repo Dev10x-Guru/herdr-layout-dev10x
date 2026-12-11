@@ -1,0 +1,13 @@
+[Unit]
+Description=Dev10x desk daemon: backend of the dev10x Herdr-app mod
+Documentation=https://github.com/Dev10x-Guru/herdr-layout-dev10x/blob/main/docs/daemon.md
+
+[Service]
+ExecStart=%h/.local/bin/dev10x-deskd
+# A unit started at boot gets a bare PATH; gh and friends live in these folders.
+Environment=PATH=%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

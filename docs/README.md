@@ -11,6 +11,8 @@ How to build it lives in [`dev10x/RECIPE.md`](../dev10x/RECIPE.md).
 - [Sidebar](sidebar.md): the Orchestrator row, PINNED, PROJECTS, the filter,
   rows, ordering and clicks.
 - [Board](board.md): every session as a card in kanban columns.
+- [Desk daemon](daemon.md): the backend that watches herdr-core, PRs and
+  transcripts, keeps them in SQLite and pushes changes to the mod.
 - [Status bar](status-bar.md): the powerline, its buttons, links, previews and
   quota.
 - [Sessions](sessions.md): names, new sessions, Go to, history, keys,
