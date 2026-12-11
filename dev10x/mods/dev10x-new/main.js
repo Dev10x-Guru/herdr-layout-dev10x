@@ -2,7 +2,8 @@
 // A worktree `<repo>-N` is made next to the repo in `.worktrees/` (branch `<repo>-N` from
 // the repo's default base, as fish `gwa` does), a space opens in it, and the starred agent
 // starts there with `/<skill> <text>`. Per repo it remembers the agent, the starred skills
-// and the skills used last; any installed skill can be found and starred.
+// and the skills used last; any installed skill can be found and starred. For Gemini CLI the
+// list holds its own slash commands instead of Claude skills.
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, Input, InputState, v_flex } from "gpui-base";
 import { closeOverlay, exec, knownAgents, panes, props, run, theme } from "herdr";
@@ -30,10 +31,12 @@ async function git(args, cwd, on) {
 
 const versionOrder = (a, b) => a.localeCompare(b, undefined, { numeric: true });
 
+const homeOf = async (on) => (await exec("sh", ["-c", 'printf %s "$HOME"'], { on }))?.stdout?.trim();
+
 // Installed skills by the name a prompt invokes them with: `plugin:skill` for the newest
 // cached version of each plugin, the frontmatter name for personal and project skills.
 async function installedSkills(on, repo) {
-  const home = (await exec("sh", ["-c", 'printf %s "$HOME"'], { on }))?.stdout?.trim();
+  const home = await homeOf(on);
   if (!home) return [];
   const dirs = [`${home}/.claude/skills`, `${home}/.claude/plugins/cache`, `${repo}/.claude/skills`];
   const r = await exec("grep", ["-r", "-m1", "-H", "--include=SKILL.md", "^name:", ...dirs], { on });
@@ -56,6 +59,20 @@ async function installedSkills(on, repo) {
     .map((s) => (s.plugin && !s.skill.includes(":") ? `${s.plugin}:${s.skill}` : s.skill));
   return [...new Set(names)].sort();
 }
+
+// Gemini CLI has no Claude skills; its slash commands are TOML files under a commands folder
+// (personal, the repo's, each extension's), a subfolder adding `folder:` to the name.
+const GEMINI_COMMANDS = 'for d in "$1" "$HOME"/.gemini/commands "$HOME"/.gemini/extensions/*/commands; do '
+  + '[ -d "$d" ] && (cd "$d" && find . -name "*.toml"); done; true';
+
+async function geminiCommands(on, repo) {
+  const r = await exec("sh", ["-c", GEMINI_COMMANDS, "commands", `${repo}/.gemini/commands`], { on });
+  const names = (r?.stdout ?? "").split("\n").filter(Boolean)
+    .map((path) => path.replace(/^\.\//, "").replace(/\.toml$/, "").replaceAll("/", ":"));
+  return [...new Set(names)].sort();
+}
+
+const skillsFor = (agent, on, repo) => (agent === "gemini" ? geminiCommands(on, repo) : installedSkills(on, repo));
 
 export default class NewSession extends View {
   init(_props, cx) {
@@ -91,6 +108,12 @@ export default class NewSession extends View {
     cx.timer.after(300, () => this.input.focus());
     cx.spawn(async (cx) => {
       try { this.agents = (await knownAgents({ on: this.on })).filter((a) => a.installed); } catch { this.agents = []; }
+      // The remembered agent may be gone from this machine: the list follows the one that starts.
+      const key = this.starred()?.key;
+      if (key && key !== this.star && this.repo) {
+        this.star = key;
+        this.useAgent(key, cx);
+      }
       cx.notify();
     });
   }
@@ -100,13 +123,24 @@ export default class NewSession extends View {
     this.on = on || undefined;
     this.main = common.replace(/\/\.git\/?$/, "");
     this.name = this.main.split("/").pop();
+    this.repo = repo;
     this.starKey = `star:${repo}`;
-    this.skillKey = `skills:${repo}`;
     this.star = localStorage.getItem(this.starKey) ?? "claude";
+    this.useAgent(this.star, cx);
+  }
+
+  // Each agent has its own commands, so its own starred and recent ones. Claude's keep the
+  // key they had before other agents had a list.
+  useAgent(agent, cx) {
+    const own = agent === "gemini";
+    const fallback = own ? "" : DEFAULT_SKILL;
+    this.skillKey = own ? `skills:${agent}:${this.repo}` : `skills:${this.repo}`;
+    this.memory = { stars: own ? [] : [DEFAULT_SKILL], recent: [] };
     try { this.memory = { ...this.memory, ...JSON.parse(localStorage.getItem(this.skillKey) ?? "{}") }; } catch {}
-    this.skill = this.memory.recent[0] ?? this.memory.stars[0] ?? DEFAULT_SKILL;
+    this.skill = this.memory.recent[0] ?? this.memory.stars[0] ?? fallback;
+    this.skills = [];
     cx.spawn(async (cx) => {
-      this.skills = await installedSkills(this.on, this.main).catch(() => []);
+      this.skills = await skillsFor(agent, this.on, this.main).catch(() => []);
       cx.notify();
     });
   }
@@ -218,8 +252,12 @@ export default class NewSession extends View {
       .border_color(on ? t.accent : t.border).when(on, (el) => el.bg(t.selected)).hover((s) => s.border_color(t.accent))
       .cursor_pointer()
       .on_click((_e, cx) => {
+        if (a.key === this.star) return;
         this.star = a.key;
-        if (this.starKey) localStorage.setItem(this.starKey, a.key);
+        if (this.starKey) {
+          localStorage.setItem(this.starKey, a.key);
+          this.useAgent(a.key, cx);
+        }
         cx.notify();
       })
       .child(a.tint ? svg(a.icon).size(13).text_color(t.foreground) : image(a.icon).size(13))
