@@ -660,13 +660,20 @@ export class Sidebar {
             .child("+"))))
       .child(this.headline(t, blocked))
       .child(h_flex().h(30).mt(4).gap(6).items_center().border_b(1).border_color(t.input)
+        .on_key_down((e, cx) => { if (e.key === "escape" && this.query !== "") { this.clearFilter(cx); cx.stop_propagation(); } })
         .child(svg("mods/workspace-chrome/search.svg").size(13).flex_none().text_color(t.dim))
         .child(Input.new(this.input).flex_1().h_full().text_size(12.5).text_color(t.foreground))
         .when(this.query !== "", (row) => row.child(div().id("dx-filter-clear").px(6).rounded(3).text_size(14)
           .text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .on_click((_e, cx) => { this.input.set_value(""); this.query = ""; cx.notify(); })
+          .on_click((_e, cx) => this.clearFilter(cx))
           .child("×"))))
       .child(this.toggle(t, stopped));
+  }
+
+  clearFilter(cx) {
+    this.input.set_value("");
+    this.query = "";
+    cx.notify();
   }
 
   render() {
