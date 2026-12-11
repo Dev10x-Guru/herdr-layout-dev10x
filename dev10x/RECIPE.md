@@ -15,8 +15,8 @@ terminal colors.
 Left to right, filling the window under the system title bar:
 
 1. **The sidebar**, 300px wide (drag between 220 and 520px), on `chrome`.
-   - Header: "DEV10X DESK" (11px, `dim`) with a cog that opens Herdr's settings
-     (`app.settings`; the layout has no other way to them) and a `+` for a new space; a 17px bold
+   - Header: "DEV10X DESK" (11px, `dim`) with a cog that opens Dev10x settings
+     (with Herdr's settings one click away) and a `+` for a new space; a 17px bold
      line "Nothing waits for you", or `◆ N need(s) you` in `blocked` with a
      "Show only these" toggle; a meta line with a dot and
      "14:18 · 2 working · 51 in all" (11.5px, `muted`).
@@ -39,7 +39,8 @@ Left to right, filling the window under the system title bar:
        (ticket when the name doesn't already carry it, `#PR`, "N agents" above
        one). A session can never sit where a root does, with or without a mark.
      - A space with no running session is one quiet row without a mark.
-     - "PINNED" above the projects when anything is pinned.
+     - `◎ Orchestrator` on top, then "PINNED" when anything is pinned, then a
+       "PROJECTS" header that stays put while the projects scroll.
      - "OUTSIDE THIS WINDOW" lists sessions that wait for you but run in no
        terminal here: mark, name, what they wait for.
 2. **The middle**, the rest of the window.

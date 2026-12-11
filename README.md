@@ -17,6 +17,9 @@ This repository ships exactly one layout, `dev10x`. Everything it needs lives in
 | `dev10x/mods/dev10x-new/` | A project's `+`: a new worktree session from an issue link, ticket or task |
 | `dev10x/RECIPE.md` | What it shows, how it behaves and how it is built |
 
+What the desk must do, request by request, and how each part should behave is
+in [`docs/`](docs/README.md).
+
 ## What you get
 
 - **Projects and sessions on the left.** Spaces of one repo, its worktrees
