@@ -8,11 +8,16 @@ session that keeps track of every other session on the machine.
 
 - It runs in the space named `orchestrator`, in the knowledge base folder, so the
   knowledge base is its working record.
+- Its Claude session is named `orchestrator` from the start (`claude --name`), a
+  name unique on the machine, so other sessions find it by that name. It keeps
+  the name.
+- Its short nickname is **DJ**: other sessions and you may call it that, it
+  answers to both, and it uses DJ as its callsign on dev10x bus.
 - Its first message gives it the job:
   1. List the sessions with `hc ls` and ListAgents, and reach them with
      SendMessage when it can.
   2. Join a message bus for the sessions SendMessage cannot reach: dev10x bus
-     (`/dev10x-comm:bus start orchestrator orchestrator`) when the `dev10x-comm`
+     (`/dev10x-comm:bus start orchestrator orchestrator`, callsign DJ) when the `dev10x-comm`
      plugin is installed, or another bus already set up on the machine. With
      none, it says so and proposes installing dev10x bus, and installs only
      after you say yes.

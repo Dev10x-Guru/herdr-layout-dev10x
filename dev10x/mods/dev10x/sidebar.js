@@ -4,7 +4,7 @@ import { agents, exec, openOverlay, panes, run, setAgentOrder, settings, setShar
 import { fleet, peerName, refreshFleet, sessionAt } from "./fleet.js";
 import { recordVisit } from "./history.js";
 import { linkRef, mark, movedTo, strongest, tabStatus } from "./look.js";
-import { loadSettings, openOrchestrator, orchestratorSpace } from "./orchestrator.js";
+import { NAME, NICKNAME, loadSettings, openOrchestrator, orchestratorSpace } from "./orchestrator.js";
 import { prOf, ticketOf } from "./session.js";
 import { openSettings } from "./settings.js";
 import { loadTrackers, repoUrl, ticketLink } from "./trackers.js";
@@ -544,11 +544,13 @@ export class Sidebar {
     this.rowAt = {};
     const at = (key, offset = 0) => { this.rowAt[key] ??= rows.length + offset; };
     // The Orchestrator has its own row above everything, filter or not, and nowhere else.
+    // It is found by its space or by its Claude session's name, wherever it was started.
     const conductor = orchestratorSpace()?.id;
-    const own = projects.flatMap((p) => p.sessions).filter((s) => s.space.id === conductor);
+    const isOrchestrator = (s) => s.space.id === conductor || s.session?.name === NAME;
+    const own = projects.flatMap((p) => p.sessions).filter(isOrchestrator);
     order.push(...own.flatMap((s) => s.agents));
     const head = [this.orchestratorRow(t, own[0] ?? null)];
-    projects = projects.map((p) => ({ ...p, sessions: p.sessions.filter((s) => s.space.id !== conductor) }));
+    projects = projects.map((p) => ({ ...p, sessions: p.sessions.filter((s) => !isOrchestrator(s)) }));
     const pinned = projects.flatMap((p) => p.sessions).filter((s) => this.pins.includes(s.key) && this.visible(s))
       .sort((a, b) => this.pins.indexOf(a.key) - this.pins.indexOf(b.key));
     const pinDrag = { scope: "pins", drop: (dragged, target) => this.dropPin(dragged, target) };
@@ -601,7 +603,7 @@ export class Sidebar {
       .child(div().w(14).flex_none().text_size(12).text_color(t.accent).child("◎"))
       .child(s ? mark(t, s.status) : div())
       .child(div().flex_1().min_w(0).truncate().text_size(ROOT_TEXT).font_bold().text_color(t.foreground).child("Orchestrator"))
-      .child(div().flex_none().text_size(11).text_color(t.dim).child(s ? s.label : "Start"));
+      .child(div().flex_none().text_size(11).text_color(t.dim).child(s ? NICKNAME : "Start"));
   }
 
   // PROJECTS' header is the border between the two areas: drag it to give one more room.

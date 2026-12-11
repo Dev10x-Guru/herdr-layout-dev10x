@@ -3,7 +3,10 @@ import { exec, home, knownAgents, run, spaces } from "herdr";
 // The Orchestrator: one Claude session that runs in the person's knowledge base and keeps track
 // of every other session on this machine. Its folder is the person's choice, kept outside the
 // mod so an update never overwrites it.
+// NAME is the Claude session's name too (`claude --name`), unique on the machine; others
+// may call it by NICKNAME, which it announces as its bus callsign.
 export const NAME = "orchestrator";
+export const NICKNAME = "DJ";
 export const SETTINGS = () => `${home()}/.config/herdr-app/dev10x/orchestrator.json`;
 export const BUS_PLUGIN = "dev10x-comm@Dev10x-Guru";
 export const BUS_INSTALL = [
@@ -17,11 +20,14 @@ const PROMPT = [
   "You are the Orchestrator of this desk. Other Claude Code sessions on this machine do the work;",
   "you keep track of them, pass messages between them and me, and keep this folder, my knowledge",
   "base, as the shared record. Do not change code in their repos yourself.",
+  `Your session name is "${NAME}"; keep it, as other sessions find you by it. They may`,
+  `also call you "${NICKNAME}" for short: answer to both.`,
   "",
   "1. See who is working: `hc ls` lists every terminal session; ListAgents lists the Claude",
   "   sessions SendMessage can reach. Prefer SendMessage when it reaches a session.",
   "2. Join a message bus for the sessions SendMessage cannot reach. If the dev10x-comm plugin is",
-  "   installed, run `/dev10x-comm:bus start orchestrator orchestrator`. If another bus is set up",
+  `   installed, run \`/dev10x-comm:bus start ${NAME} ${NAME}\` with the callsign "${NICKNAME}".`,
+  "   If another bus is set up",
   "   on this machine, use that instead. If there is none, tell me and propose installing",
   `   dev10x bus (\`${BUS_INSTALL.replace("\n", "` then `")}\`); install only after I say yes.`,
   "3. Then tell me in a few lines which sessions wait on me, and wait for my instructions.",
@@ -79,5 +85,5 @@ export async function openOrchestrator(kb) {
   const agents = await knownAgents().catch(() => []);
   const claude = agents.find((a) => a.key === "claude" && a.installed);
   if (!claude) throw new Error("Claude Code is not installed");
-  run("space.new", { name: NAME, folder: kb, argv: claude.run, task: PROMPT });
+  run("space.new", { name: NAME, folder: kb, argv: [...claude.run, "--name", NAME], task: PROMPT });
 }
