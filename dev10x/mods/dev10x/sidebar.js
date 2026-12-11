@@ -752,7 +752,9 @@ export class Sidebar {
       // PINNED and PROJECTS keep their headers and scroll apart, sharing the height.
       .when(pins.length > 0, (el) => el
         .child(this.groupHead(t, "PINNED"))
-        .child(v_flex().id("dx-pins").track_scroll(this.pinScroll).flex_none().max_h(this.pinH).overflow_y_scrollbar()
+        // A definite height (not max_h): a scroll area that only caps its height never scrolls.
+        .child(v_flex().id("dx-pins").track_scroll(this.pinScroll).flex_none()
+          .h(Math.min(this.pinH, pins.length * ROW + 1)).overflow_y_scrollbar()
           .on_scroll_wheel((_e, cx) => cx.notify())
           .children(pins))
         .children([this.moreBelow(t, "dx-pins-more", this.pinScroll, pins.length)].filter(Boolean)))
