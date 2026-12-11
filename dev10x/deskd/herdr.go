@@ -21,6 +21,7 @@ type TerminalView struct {
 	Title   string            `json:"title"`
 	Cwd     string            `json:"cwd"`
 	Program string            `json:"program,omitempty"`
+	Pid     int               `json:"pid,omitempty"`
 	Labels  map[string]string `json:"labels"`
 	Turn    uint64            `json:"turn"`
 }
@@ -33,6 +34,7 @@ type hcStatus struct {
 type hcForeground struct {
 	Name string `json:"name"`
 	Cwd  string `json:"cwd"`
+	Pid  int    `json:"pid"`
 }
 
 type hcTerminal struct {
@@ -55,7 +57,7 @@ func (t hcTerminal) view() TerminalView {
 		v.Status, v.Kind = t.Status.State, t.Status.Kind
 	}
 	if t.Foreground != nil {
-		v.Program = t.Foreground.Name
+		v.Program, v.Pid = t.Foreground.Name, t.Foreground.Pid
 		if t.Foreground.Cwd != "" {
 			v.Cwd = t.Foreground.Cwd
 		}

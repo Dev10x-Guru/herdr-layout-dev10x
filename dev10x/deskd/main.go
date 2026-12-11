@@ -48,6 +48,9 @@ func serve(ctx context.Context, args []string, ready func(net.Addr)) error {
 	dbPath := flags.String("db", filepath.Join(deskDir(), "desk.db"), "SQLite database")
 	runtimeFile := flags.String("runtime", filepath.Join(deskDir(), "deskd.json"), "where clients find the port and token")
 	socket := flags.String("hc-socket", HcSocket(), "herdr-core API socket")
+	sessionsDir := flags.String("sessions", claudeDir("sessions"), "Claude Code's running-session files")
+	projectsDir := flags.String("projects", claudeDir("projects"), "Claude Code's transcripts")
+	procRoot := flags.String("proc", "/proc", "where process states are read")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -96,6 +99,7 @@ func serve(ctx context.Context, args []string, ready func(net.Addr)) error {
 		return err
 	}
 	herdr := NewHerdr(*socket, bus, func(t TerminalView) { prs.RequestFolder(t.Cwd) })
+	sessions := NewSessionTracker(*sessionsDir, *projectsDir, Processes{root: *procRoot}, bus, model)
 	registerCommands(bus, watch, prs, recaps)
 
 	token, err := newToken()
@@ -114,6 +118,7 @@ func serve(ctx context.Context, args []string, ready func(net.Addr)) error {
 	go prs.Run(ctx)
 	go recaps.Run(ctx)
 	go herdr.Run(ctx)
+	go sessions.Run(ctx)
 	go expire(ctx, watch, recaps)
 	go func() {
 		<-ctx.Done()

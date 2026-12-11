@@ -15,7 +15,7 @@ terminal colors.
 Left to right, filling the window under the system title bar:
 
 1. **The sidebar**, 300px wide (drag between 220 and 520px), on `chrome`.
-   - Header: "DEV10X DESK" (11px, `dim`) with `▦ Board` (see **Board** below), a cog that opens Dev10x settings
+   - Header: "DEV10X DESK" (11px, `dim`) with `▦ Board` and `↺ History` (see **Board** and **History** below), a cog that opens Dev10x settings
      (with Herdr's settings one click away) and a `+` for a new space; a 17px bold
      line "Nothing waits for you", or `◆ N need(s) you` in `blocked` with a
      "Show only these" toggle; a meta line with a dot and
@@ -218,6 +218,22 @@ Left to right, filling the window under the system title bar:
   `desk.js` reconnects 1/2/5/10s; after two misses it runs `systemctl --user start` when the
   unit is enabled, else `hc run --bg --rm --no-parent --name dev10x-deskd`. The sidebar sends
   `Watch {pullRequests}` and prefers the daemon's PR (`prFor`), falling back to `gh pr view`.
+- **History (`closed.js`, role `closed`, `deskd/sessions.go`):** `↺ History` in the sidebar
+  header and on the board opens or reuses a tab named History (`openDeskTab`, shared with the
+  board). The daemon follows `~/.claude/sessions/<pid>.json` (fsnotify, 500ms debounce, a
+  sweep a minute) and every terminal change. Only `kind: "interactive"` files whose pid lives
+  in `/proc` count; the newest `startedAt` wins for an id. `/proc/<pid>/stat` state `T` means
+  suspended. Its terminal is the one whose foreground pid (`TerminalView.pid`, from hc's
+  `foreground.pid`) is the session's pid or its parent (the shell after Ctrl+Z, or Herdr's
+  `fish -ic` wrapper), else the one labeled `dev10x.claude-session=<id>`. Space, tab and
+  "where" come from its `herdr.space`, `herdr.tab` and `where` labels and are kept after the
+  session ends. `SessionChanged` upserts the durable `sessions` view (`live`, `suspended`,
+  `ended`, `since`); `SessionForgotten` drops one. An ended session with no
+  `~/.claude/projects/*/<id>.jsonl` is forgotten (resume would say "No conversation found"),
+  checked again for every ended one at start. Kept: 200 ended, 30 days. Restore: suspended:
+  `hc send <t> fg` when its terminal's program is a shell; ended: `hc send <t> "claude --resume
+  <id>"` into that shell, else `tab.new {space, folder: cwd, name, argv: [claude, --resume, id]}`,
+  or `space.new` when the space is gone. Both select the tab from the terminal's labels.
 - **Gemini CLI:** Gemini has no `claude agents` of its own. A pane whose `program.key` is
   `gemini` is a session row (`isGemini` in `fleet.js`), and its status is the glyph
   Gemini puts first in the title with `ui.showStatusInTitle`: `✋` blocked, `✦` working,

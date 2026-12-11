@@ -3,6 +3,7 @@ import { h_flex, v_flex, Input, InputState, ScrollHandle } from "gpui-base";
 import { agents, exec, openOverlay, panes, run, setAgentOrder, settings, setShared, shared, spaces, theme } from "herdr";
 import { fleet, isGemini, peerName, refreshFleet, sessionAt } from "./fleet.js";
 import { BOARD, openBoard } from "./board.js";
+import { openHistory } from "./closed.js";
 import { Desk, PULL_REQUESTS } from "./desk.js";
 import { recordVisit } from "./history.js";
 import { linkRef, mark, movedTo, strongest, tabStatus } from "./look.js";
@@ -781,6 +782,10 @@ export class Sidebar {
             .hover((s) => s.bg(t.hover))
             .on_click(() => openBoard())
             .child("▦ Board"))
+          .child(div().id("dx-history").px(6).rounded(3).text_size(12).text_color(t.foreground)
+            .hover((s) => s.bg(t.hover))
+            .on_click(() => openHistory())
+            .child("↺ History"))
           .child(div().id("dx-settings").p(4).rounded(3).text_color(t.dim)
             .hover((s) => s.bg(t.hover).text_color(t.foreground))
             .on_click(() => openSettings())

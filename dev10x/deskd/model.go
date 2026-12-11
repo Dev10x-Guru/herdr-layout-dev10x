@@ -12,11 +12,12 @@ const (
 	Recaps       = "recaps"
 	Terminals    = "terminals"
 	Status       = "status"
+	Sessions     = "sessions"
 )
 
 // Terminals and the herdr connection are live facts herdr-core resends on every connect;
 // only the rest outlives a restart.
-var durable = map[string]bool{PullRequests: true, Recaps: true}
+var durable = map[string]bool{PullRequests: true, Recaps: true, Sessions: true}
 
 // Patch sets one entry of a collection; a nil Value removes it.
 type Patch struct {
@@ -32,7 +33,7 @@ type Model struct {
 
 func NewModel() *Model {
 	m := &Model{collections: map[string]map[string]json.RawMessage{}}
-	for _, name := range []string{PullRequests, Recaps, Terminals, Status} {
+	for _, name := range []string{PullRequests, Recaps, Terminals, Status, Sessions} {
 		m.collections[name] = map[string]json.RawMessage{}
 	}
 	return m
@@ -132,6 +133,19 @@ func (m *Model) patchesFor(event Event) ([]Patch, error) {
 		}
 		value, _ := json.Marshal(d.Online)
 		return []Patch{{Status, "herdr", value}}, nil
+	case SessionChanged:
+		var d SessionChangedData
+		if err := json.Unmarshal(event.Data, &d); err != nil {
+			return nil, err
+		}
+		value, _ := json.Marshal(d.Session)
+		return []Patch{{Sessions, d.Session.SessionID, value}}, nil
+	case SessionForgotten:
+		var d SessionForgottenData
+		if err := json.Unmarshal(event.Data, &d); err != nil {
+			return nil, err
+		}
+		return []Patch{{Sessions, d.SessionID, nil}}, nil
 	}
 	return nil, fmt.Errorf("no projection for %s", event.Type)
 }
