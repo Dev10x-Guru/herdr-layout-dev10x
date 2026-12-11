@@ -26,8 +26,9 @@ waits for you on top.
 
 - `◎ Orchestrator` is always the first row, above PINNED, and the filter never
   hides it.
-- It shows the running Orchestrator's status and name; clicking it shows that
-  session.
+- It shows the running Orchestrator's status and its nickname, DJ; clicking it
+  shows that session. The Orchestrator is found by its space or by its session
+  name `orchestrator`, wherever it was started.
 - With no Orchestrator running it says "Start": clicking starts one in the
   knowledge base, or opens Dev10x settings when no knowledge base is set.
 - The Orchestrator's session shows only in this row, never in PINNED or under a

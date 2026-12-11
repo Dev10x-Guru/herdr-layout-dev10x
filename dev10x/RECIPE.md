@@ -89,12 +89,14 @@ Left to right, filling the window under the system title bar:
   current name (it follows `/rename` and the auto title); Herdr's own tab name only where
   no session runs.
 - **Orchestrator (`orchestrator.js`):** a `◎ Orchestrator` row sits above PINNED and
-  ignores the filter. It shows the space named `orchestrator`, or starts Claude Code there
-  in the knowledge base folder from `~/.config/herdr-app/dev10x/orchestrator.json`
-  (`{"kb": "/path"}`). Its first message gives it the job: list the sessions (`hc ls`,
-  ListAgents), reach them with SendMessage, join dev10x bus as `orchestrator`, or propose
-  installing `dev10x-comm@Dev10x-Guru` if no bus is set up, and report who waits.
-  That session appears nowhere else in the tree.
+  ignores the filter. It shows the session in the space named `orchestrator` or the Claude
+  session named `orchestrator`, or starts `claude --name orchestrator` in that space, in
+  the knowledge base folder from `~/.config/herdr-app/dev10x/orchestrator.json`
+  (`{"kb": "/path"}`). Its first message gives it the job: keep its name and answer to the
+  nickname "DJ" too, list the sessions (`hc ls`, ListAgents), reach them with
+  SendMessage, join dev10x bus as `orchestrator` with callsign DJ, or propose installing
+  `dev10x-comm@Dev10x-Guru` if no bus is set up, and report who waits. The row's right
+  side shows "DJ". That session appears nowhere else in the tree.
 - **Dev10x settings (`settings.js`):** Herdr's Settings has fixed sections, so the
   sidebar gear opens a Dev10x popup, with "Herdr settings…" one click away. It sets the
   knowledge base folder (typed or chosen), says whether it is an Obsidian vault and
