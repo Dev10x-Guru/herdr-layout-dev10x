@@ -6,7 +6,10 @@ glance what needs you and what is close to done.
 ## Opening it
 
 - `▦ Board` in the sidebar header opens it as a tab named "Board" in the shown
-  space. If a Board tab is already open, the button shows that tab.
+  space. If a Board tab is already open in any space, the button shows that tab
+  instead of opening another.
+- A board that is not on screen does nothing: it reads no transcripts and draws
+  nothing until it is shown again.
 - A click on a card shows that session's space and tab.
 
 ## Columns

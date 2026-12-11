@@ -12,6 +12,9 @@ const RETRY_S = ["1", "2", "5", "10"];
 // The mod starts the daemon itself only after the systemd unit had time to come up.
 const START_AFTER = 2;
 
+export const PULL_REQUESTS = "pullRequests";
+export const RECAPS = "recaps";
+
 const open = new Set();
 
 // Any part's connection serves every part in this copy: one Watch is enough.
@@ -44,7 +47,9 @@ export class Desk {
     open.add(this);
   }
 
-  start(cx, onOnline) {
+  // A part re-renders only for changes to the collections it draws.
+  start(cx, onOnline, collections) {
+    this.drawn = new Set(collections);
     cx.spawn(async (cx) => {
       for (let failed = 0; ; failed++) {
         try {
@@ -79,11 +84,14 @@ export class Desk {
         this.online = true;
         onOnline?.(cx);
       } else if (msg.type === "event") {
+        let drawn = false;
         for (const p of msg.patches) {
           const collection = (this.state[p.c] ??= {});
           if (p.v === null) delete collection[p.k];
           else collection[p.k] = p.v;
+          drawn ||= this.drawn.has(p.c);
         }
+        if (!drawn) continue;
       } else {
         continue;
       }

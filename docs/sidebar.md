@@ -108,6 +108,9 @@ waits for you on top.
   the pull request load after.
 - Session status is read every five seconds and shared by every part; pull
   requests are cached for a minute (status bar) and five minutes (tree).
+- Herdr keeps a sidebar running for every space it has shown. Only one of them
+  reads session status, publishes the board and asks for pull requests; the
+  others just draw what it shares.
 
 ## Not tried by hand
 
