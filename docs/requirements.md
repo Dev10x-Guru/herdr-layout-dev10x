@@ -55,6 +55,12 @@ so instead of being removed.
 | R47 | A Gemini CLI session comes back after a reboot. | [Sessions](sessions.md#gemini-cli) |
 | R48 | A board shows every session as a card in kanban columns: needs you, working, in review, ready to merge, idle. | [Board](board.md) |
 | R49 | A board card shows what the session is doing, as Overwatch's overview does: its question, task progress and last paragraph. | [Board](board.md#cards) |
+| R50 | A desk daemon of its own is the mod's backend: it talks to herdr-core and `gh`, keeps what it learns in a local SQLite database and pushes changes to the mod. | [Daemon](daemon.md) |
+| R51 | The board doesn't reload on every use: it shows what the database holds at once, then asks for fresh data. | [Board](board.md#where-the-data-comes-from) |
+| R52 | Changes travel as domain events: handlers save them to the database and update the views; a request for fresh data is a command. | [Daemon](daemon.md#events-and-commands) |
+| R53 | Changes are pushed over a WebSocket, not polled; with no daemon, the mod reads directly as before and says so. | [Daemon](daemon.md#how-the-mod-talks-to-it) |
+| R54 | A finished turn or a push in a session refreshes that folder's PR at once. | [Daemon](daemon.md#what-it-watches) |
+| R55 | The daemon starts with the computer (systemd) and, without that, the mod starts it. | [Daemon](daemon.md#starting-it) |
 
 One-off requests (moving running sessions from Herdr to the Herdr app, renaming
 sessions after their branch) changed the person's sessions, not the desk, and

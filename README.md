@@ -58,6 +58,19 @@ herdr-app check ~/.config/herdr-app/mods/dev10x-new
 herdr-app do layout.switch --name dev10x
 ```
 
+The desk daemon is the mod's backend ([docs/daemon.md](docs/daemon.md)). It
+needs Go 1.26 to build. Build it and start it with your session:
+
+```sh
+go -C dev10x/deskd build -o ~/.local/bin/dev10x-deskd .
+cp dev10x/deskd/dev10x-deskd.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now dev10x-deskd.service
+```
+
+Without the unit, the mod starts the daemon itself in a hidden `hc` terminal.
+Without the binary, the mod works as before and reads everything directly.
+
 To have `Ctrl+Shift+K` open the dev10x Go to…, set
 `"ctrl-shift-k": "mod.open:dev10x-goto"` in `~/.config/herdr-app/keys.json`.
 
@@ -76,6 +89,9 @@ other layouts. To remove it, delete those five paths.
 - `hc keys` answers questions.
 - `gh pr view` fetches each session's PR. This is the layout's only network
   call.
+- With the desk daemon running, the daemon makes the `gh` calls and reads the
+  board's transcripts instead, follows herdr-core's event stream, and keeps its
+  data in `~/.config/herdr-app/dev10x/desk.db`. It listens on `127.0.0.1` only.
 
 ## Tracking
 

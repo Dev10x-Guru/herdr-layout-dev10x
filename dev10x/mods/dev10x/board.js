@@ -1,16 +1,22 @@
 // The board: every session as a card in a column by what it needs next, like a kanban.
 // The sidebar already knows each session's status and PR, so it publishes the cards in
 // shared `dev10x.board`; the board sorts and draws them, and adds what each Claude session
-// is doing from its transcript, as Overwatch's overview does.
+// is doing from its transcript, as Overwatch's overview does. The desk daemon reads the
+// transcripts and keeps the recaps in its database, so an opened board shows them at once;
+// without the daemon the board reads them itself.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { panes, run, shared, theme } from "herdr";
+import { Desk } from "./desk.js";
 import { mark, since } from "./look.js";
 import { load, sessionOf } from "./session.js";
 
 export const BOARD = "dev10x.board";
 const TAB_NAME = "Board";
-// A transcript is read again only when it grew (load() keys on its size), so this is cheap.
+// Which transcript each card reads, remembered so the next board finds its recaps at once.
+const PATHS = "board.paths";
+// Resolving a card's transcript, and without the daemon reading it, every RECAP_MS. A
+// transcript is read again only when it grew (load() keys on its size), so this is cheap.
 const RECAP_MS = 15000;
 const SAID_CHARS = 220;
 const MAX_STEPS = 12;
@@ -20,10 +26,9 @@ const lastParagraph = (text) => {
   return said.length > SAID_CHARS ? `${said.slice(0, SAID_CHARS).trimEnd()}…` : said;
 };
 
-// Tasks done of all, the one in progress, the agent's last paragraph and its open question.
-async function recapOf(address) {
-  const file = await sessionOf({ address }).catch(() => null);
-  if (!file) return null;
+// Tasks done of all, the one in progress, the agent's last paragraph and its open question:
+// the same recap the daemon makes, read here when it is not running.
+async function recapFrom(file) {
   const data = await load(file).catch(() => null);
   if (!data) return null;
   const said = data.messages.filter((m) => m.role === "assistant").at(-1)?.text ?? "";
@@ -81,27 +86,51 @@ export function openBoard() {
 export class Board {
   init(cx) {
     this.recaps = {};
+    this.paths = JSON.parse(localStorage.getItem(PATHS) ?? "{}");
+    this.desk = new Desk();
+    this.desk.start(cx, () => this.watch());
     cx.timer.every(1000, (cx) => cx.notify());
     cx.timer.after(300, (cx) => this.readRecaps(cx));
     cx.timer.every(RECAP_MS, (cx) => this.readRecaps(cx));
+  }
+
+  // Tells the daemon which transcripts to follow; it drops any not sent for a few minutes.
+  watch() {
+    const transcripts = Object.values(this.paths).filter((p) => p.path);
+    if (transcripts.length) this.desk.send("Watch", { transcripts });
   }
 
   readRecaps(cx) {
     if (this.reading) return;
     this.reading = true;
     cx.spawn(async (cx) => {
-      const next = {};
-      for (const c of (shared(BOARD) ?? []).filter((c) => c.claude && c.address)) {
-        next[c.key] = await recapOf(c.address);
+      try {
+        const paths = {};
+        const recaps = {};
+        for (const c of (shared(BOARD) ?? []).filter((c) => c.claude && c.address)) {
+          const file = await sessionOf({ address: c.address }).catch(() => null);
+          if (!file) continue;
+          paths[c.key] = { path: file.path, cwd: c.cwd ?? "" };
+          if (!this.desk.online) recaps[c.key] = await recapFrom(file);
+        }
+        this.paths = paths;
+        localStorage.setItem(PATHS, JSON.stringify(paths));
+        if (this.desk.online) this.watch();
+        else this.recaps = recaps;
+      } finally {
+        this.reading = false;
       }
-      this.recaps = next;
-      this.reading = false;
       cx.notify();
     });
   }
 
+  refresh(cx) {
+    if (this.desk.online) this.desk.send("Refresh");
+    else this.readRecaps(cx);
+  }
+
   recap(t, c) {
-    const r = this.recaps[c.key];
+    const r = this.desk.recap(this.paths[c.key]?.path) ?? this.recaps[c.key];
     if (!r) return null;
     const steps = Math.min(r.total, MAX_STEPS);
     const lit = r.total ? Math.round((r.done / r.total) * steps) : 0;
@@ -159,10 +188,16 @@ export class Board {
     const byLane = Object.fromEntries(LANES.map((l) => [l.key, []]));
     for (const c of cards) byLane[laneOf(c)].push(c);
     for (const list of Object.values(byLane)) list.sort((a, b) => (b.since ?? 0) - (a.since ?? 0));
+    const live = this.desk.online;
     return v_flex().size_full().bg(t.canvas ?? t.background).p(12).gap(10)
       .child(h_flex().flex_none().items_center().gap(10)
         .child(div().text_size(14).font_semibold().text_color(t.foreground).child("Dev10x board"))
-        .child(div().text_size(12).text_color(t.dim).child(`${cards.length} sessions · click a card to open it`)))
+        .child(div().flex_1().text_size(12).text_color(t.dim).child(`${cards.length} sessions · click a card to open it`))
+        .child(div().text_size(12).text_color(live ? t.done : t.dim)
+          .child(live ? "● live from the desk daemon" : "○ no desk daemon, reading directly"))
+        .child(div().id("dx-board-refresh").px(8).h(24).flex().items_center().rounded(5).border(1)
+          .border_color(t.border).text_size(12).text_color(t.foreground).cursor_pointer()
+          .hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.refresh(cx)).child("↻ Refresh")))
       .child(h_flex().flex_1().min_h(0).gap(10).children(LANES.map((l) => this.lane(t, l, byLane[l.key]))));
   }
 }

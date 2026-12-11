@@ -3,6 +3,7 @@ import { h_flex, v_flex, Input, InputState, ScrollHandle } from "gpui-base";
 import { agents, exec, openOverlay, panes, run, setAgentOrder, settings, setShared, shared, spaces, theme } from "herdr";
 import { fleet, isGemini, peerName, refreshFleet, sessionAt } from "./fleet.js";
 import { BOARD, openBoard } from "./board.js";
+import { Desk } from "./desk.js";
 import { recordVisit } from "./history.js";
 import { linkRef, mark, movedTo, strongest, tabStatus } from "./look.js";
 import { NAME, NICKNAME, loadSettings, openOrchestrator, orchestratorSpace } from "./orchestrator.js";
@@ -85,6 +86,8 @@ export class Sidebar {
     this.git = {};
     this.looking = false;
     this.prs = {};
+    this.desk = new Desk();
+    this.desk.start(cx, (cx) => this.fetchPrs(cx));
     this.fetching = false;
     this.reading = false;
     this.hovered = null;
@@ -161,12 +164,18 @@ export class Sidebar {
     });
   }
 
-  // PR numbers for the rows: local spaces only, at most one `gh` call per branch every 5 min.
+  // PR numbers for the rows: local spaces only. The desk daemon keeps them fresh and pushes
+  // changes, so the sidebar only says which branches it shows; without the daemon, at most
+  // one `gh` call per branch every 5 min.
   fetchPrs(cx) {
     if (this.fetching) return;
     const wanted = this.projects().flatMap((p) => p.sessions)
       .filter((s) => !s.space.machine && s.cwd && s.branch && !NO_PR.has(s.branch));
     if (!wanted.length) return;
+    if (this.desk.online) {
+      this.desk.send("Watch", { pullRequests: wanted.map((s) => ({ cwd: s.cwd, branch: s.branch })) });
+      return;
+    }
     this.fetching = true;
     cx.spawn(async (cx) => {
       await loadTrackers();
@@ -177,6 +186,11 @@ export class Sidebar {
       this.fetching = false;
       cx.notify();
     });
+  }
+
+  prFor(cwd, branch) {
+    const pushed = this.desk.pr(cwd, branch);
+    return pushed !== undefined ? pushed : this.prs[`${cwd}\n${branch}`] ?? null;
   }
 
   // A session is a tab with an agent, a running Claude session or Gemini CLI. A space with none is
@@ -196,7 +210,7 @@ export class Sidebar {
       const where = whereKey(space, session?.cwd || cwd || place(space, ps));
       return {
         key: tab.id, space, tab, address: pane?.terminal ?? null, agents: list.filter((a) => a.tab === tab.id), status, branch, cwd, where, label, session,
-        ticket: ticketOf(branch) ?? ticketOf(session?.name), pr: this.prs[`${cwd}\n${branch}`] ?? null,
+        ticket: ticketOf(branch) ?? ticketOf(session?.name), pr: this.prFor(cwd, branch),
       };
     };
     const busy = space.tabs.filter((tab) => {
@@ -315,7 +329,7 @@ export class Sidebar {
   // Every session as a board card, written only when one changes.
   publishBoard(projects) {
     const cards = projects.flatMap((p) => p.sessions.map((s) => ({
-      key: s.key, space: s.space.id, tab: s.tab.id, address: s.address, label: s.label, project: p.name,
+      key: s.key, space: s.space.id, tab: s.tab.id, address: s.address, cwd: s.cwd, label: s.label, project: p.name,
       status: s.status, ticket: s.ticket, since: s.tab.changed_at, claude: !!s.session,
       pr: s.pr ? {
         number: s.pr.number, state: s.pr.state, review: s.pr.reviewDecision || null,

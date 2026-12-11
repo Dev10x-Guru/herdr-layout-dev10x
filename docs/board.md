@@ -33,7 +33,15 @@ last change, the newest first.
   - the question it asks, when it needs you;
   - tasks done of all (`3/7`), the task in progress and a bar of steps;
   - its last paragraph, cut at 220 characters.
-- Transcripts are read every 15 seconds, and again only when one grew.
+
+## Where the data comes from
+
+- With the [desk daemon](daemon.md) running, the board shows what its database
+  holds at once, then the daemon reads only what was added to each transcript
+  and pushes the change. The header says `● live from the desk daemon`.
+- Without it, the header says `○ no desk daemon, reading directly`, and the
+  board reads transcripts itself every 15 seconds, again only when one grew.
+- `↻ Refresh` in the header asks for fresh PRs and transcripts now.
 
 ## Not tried by hand
 

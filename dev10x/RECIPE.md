@@ -198,7 +198,24 @@ Left to right, filling the window under the system title bar:
   session the board reads the transcript every 15s through `sessionOf` and `load` (cached by
   size), as Overwatch's overview does (Dev10x-Claude PR 2021): the open question, tasks done of
   all with a bar of up to 12 steps and the task in progress, and the last paragraph cut at 220
-  characters.
+  characters. With the desk daemon online it sends `Watch {transcripts}` instead and shows the
+  daemon's `recaps` view; the header says live or direct, and `↻ Refresh` sends `Refresh`.
+- **Desk daemon (`deskd/`, Go, `desk.js` in the mod):** one process per user, `127.0.0.1:47317`,
+  token and port in `~/.config/herdr-app/dev10x/deskd.json` (0600, new token each start). The
+  port is the single-instance lock. A bus runs commands (one handler each: `Watch`, `Refresh`,
+  `RefreshPullRequest`, `RefreshRecap`) and publishes numbered events under one mutex; the `*`
+  listener projects each event into views (`pullRequests`, `recaps`, `terminals`, `status`) as
+  patches `{c, k, v}`, broadcasts them and records event plus durable patches in SQLite
+  (modernc, WAL). `/ws`: hello with the token, a snapshot taken between events, then
+  `{type: "event", seq, patches}`; commands answered `{type: "result", id, ok}`. herdr-core:
+  `events.subscribe` over its unix socket, a resync on `missed` or reconnect, a `turn` event
+  forces that folder's PR. PRs: `gh pr view` per watched folder and branch, TTL 30s, a failed
+  call keeps the old value, unchanged results publish nothing. Transcripts: fsnotify on their
+  folders, debounced, incremental reads of appended full lines; `git push` or `gh pr
+  create|merge|ready|edit` forces the folder's PR. Watches expire after 3 minutes unseen.
+  `desk.js` reconnects 1/2/5/10s; after two misses it runs `systemctl --user start` when the
+  unit is enabled, else `hc run --bg --rm --no-parent --name dev10x-deskd`. The sidebar sends
+  `Watch {pullRequests}` and prefers the daemon's PR (`prFor`), falling back to `gh pr view`.
 - **Gemini CLI:** Gemini has no `claude agents` of its own. A pane whose `program.key` is
   `gemini` is a session row (`isGemini` in `fleet.js`), and its status is the glyph
   Gemini puts first in the title with `ui.showStatusInTitle`: `✋` blocked, `✦` working,
@@ -261,6 +278,11 @@ Left to right, filling the window under the system title bar:
   next load. Only sessions in this window's terminals come back; core keeps no other.
 - Transcripts reach several MB: only the tail is scanned, so a task created before
   that window shows as "Task #N".
+- The mod's `fetch` doesn't stream: push needs the `websocket` module. Each part instance
+  opens its own connection (ten in a normal window).
+- A daemon the mod started holds the port, and the systemd unit then exits at once and keeps
+  restarting. That's why `desk.js` asks systemd first when the unit is enabled.
+- A unit gets a bare PATH: set it in the unit and resolve `gh` to an absolute path at start.
 
 ## Done when
 
@@ -275,3 +297,6 @@ Left to right, filling the window under the system title bar:
 - Dragging a dock pill onto another moves it, a click selects, and the order survives a reload.
 - After a reboot, every terminal that ran a Claude session resumes it; one exited by hand
   stays a shell.
+- `go -C deskd vet ./...` and `go -C deskd test -race ./...` pass; `curl 127.0.0.1:47317/health`
+  counts the windows' connections, and `desk.db` gets `PullRequestRefreshed` and `RecapRead`
+  events while the sidebar and board are open.
