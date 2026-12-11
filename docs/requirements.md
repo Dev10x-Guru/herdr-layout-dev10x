@@ -46,7 +46,10 @@ so instead of being removed.
 | R38 | PINNED and PROJECTS keep their headers in place, scroll apart and share the height; either can be given more room. | [Sidebar](sidebar.md#pinned-and-projects) |
 | R39 | Every requirement is documented in `docs/`, with how it should work. | [Docs](README.md) |
 | R40 | The Orchestrator's session is named `orchestrator`, unique on the machine, and others may call it by the short nickname "DJ". | [Orchestrator](orchestrator.md#orchestrator) |
-| R41 | A list with more rows below shows a bar under it (`── ▼ N more ──`), so it is clear there is more without an always-shown scrollbar covering the list. | [Sidebar](sidebar.md#more-below) |
+| R41 | A list with more rows below shows a bar under it (`── ▼ N more ──`), so it is clear there is more without an always-shown scrollbar covering the list. | [Sidebar](sidebar.md#more-above-and-below) |
+| R42 | The mouse wheel scrolls PINNED. | [Sidebar](sidebar.md#pinned-and-projects) |
+| R43 | A scrolled list shows a bar over it too (`── ▲ N more ──`), for the rows above. | [Sidebar](sidebar.md#more-above-and-below) |
+| R44 | The "more" bars are snapped over the list's edges, not added to the panel, so the list never jerks when one shows or hides. | [Sidebar](sidebar.md#more-above-and-below) |
 
 One-off requests (moving running sessions from Herdr to the Herdr app, renaming
 sessions after their branch) changed the person's sessions, not the desk, and

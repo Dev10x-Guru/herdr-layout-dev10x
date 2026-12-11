@@ -44,13 +44,17 @@ waits for you on top.
 - Showing a pinned session scrolls PINNED to it; showing any other scrolls
   PROJECTS.
 
-## More below
+## More above and below
 
 - When PINNED or PROJECTS has rows below what fits, a bar under it reads
-  `── ▼ N more ──`, N being about how many rows are hidden below.
-- It is there instead of a scrollbar that is always shown and covers the rows;
-  it goes away once the list is scrolled to its end.
-- Clicking it scrolls the list down about one page.
+  `── ▼ N more ──`; once it is scrolled down, a bar over it reads
+  `── ▲ N more ──`. N is about how many rows are out of view that way.
+- They are there instead of a scrollbar that is always shown and covers the
+  rows; each goes away at its end of the list. The scrollbar shows only while
+  the pointer is over the list.
+- The bars float over the list's edge rows instead of taking room, so showing
+  or hiding one never moves the rows.
+- Clicking a bar scrolls the list about one page that way.
 
 ## Projects and sessions
 
@@ -109,4 +113,5 @@ waits for you on top.
 - Dragging PROJECTS' header to resize PINNED.
 - Escape clearing the filter.
 - Dragging rows by their grip.
-- Clicking the "more" bar, and the bar following the mouse wheel.
+- Clicking the "more" bars, and the bars following the mouse wheel.
+- The mouse wheel over PINNED (fixed by giving PINNED a definite height).

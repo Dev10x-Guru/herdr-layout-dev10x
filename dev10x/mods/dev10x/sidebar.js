@@ -620,20 +620,25 @@ export class Sidebar {
       .when(withPins, (el) => el.child(div().text_size(11).text_color(resizing ? t.accent : t.dim).child("⇕")));
   }
 
-  // Under a list that has more below: a bar instead of an always-shown scrollbar. A click
-  // shows the next page. Sizes are the last layout's, so a wheel turn re-renders.
-  moreBelow(t, id, handle, count) {
+  // Over the top or bottom edge of a list with rows out of view: a bar instead of an
+  // always-shown scrollbar. It floats over the rows, so showing it never moves them. A click
+  // shows the page before or after. Sizes are the last layout's, so a wheel turn re-renders.
+  more(t, id, handle, count, up) {
     const view = handle.viewport_size().height;
-    const left = handle.content_size().height - handle.offset().y - view;
-    if (!count || !view || left <= 1) return null;
-    return h_flex().id(id).flex_none().h(20).px(8).gap(6).items_center().cursor_pointer()
-      .border_t(1).border_color(t.border).bg(t.chrome).hover((s) => s.bg(t.hover))
+    const top = handle.offset().y;
+    const hidden = up ? top : handle.content_size().height - top - view;
+    if (!count || !view || hidden <= 1) return null;
+    return h_flex().id(id).absolute().left(0).right(0).h(20).px(8).gap(6).items_center().cursor_pointer()
+      .when(up, (el) => el.top(0).border_b(1)).when(!up, (el) => el.bottom(0).border_t(1))
+      .border_color(t.border).bg(t.chrome).hover((s) => s.bg(t.hover))
       .on_click((_e, cx) => {
-        handle.scroll_to_item(Math.min(count - 1, Math.floor((handle.offset().y + view * 2) / ROW) - 1));
+        handle.scroll_to_item(up
+          ? Math.max(0, Math.floor((top - view) / ROW))
+          : Math.min(count - 1, Math.floor((top + view * 2) / ROW) - 1));
         cx.notify();
       })
       .child(div().flex_1().h(1).bg(t.dim))
-      .child(div().flex_none().text_size(11).text_color(t.foreground).child(`▼ ${Math.ceil(left / ROW)} more`))
+      .child(div().flex_none().text_size(11).text_color(t.foreground).child(`${up ? "▲" : "▼"} ${Math.ceil(hidden / ROW)} more`))
       .child(div().flex_1().h(1).bg(t.dim));
   }
 
@@ -753,17 +758,24 @@ export class Sidebar {
       .when(pins.length > 0, (el) => el
         .child(this.groupHead(t, "PINNED"))
         // A definite height (not max_h): a scroll area that only caps its height never scrolls.
-        .child(v_flex().id("dx-pins").track_scroll(this.pinScroll).flex_none()
-          .h(Math.min(this.pinH, pins.length * ROW + 1)).overflow_y_scrollbar()
-          .on_scroll_wheel((_e, cx) => cx.notify())
-          .children(pins))
-        .children([this.moreBelow(t, "dx-pins-more", this.pinScroll, pins.length)].filter(Boolean)))
+        .child(this.scrollArea(t, div().flex_none().h(Math.min(this.pinH, pins.length * ROW + 1)),
+          v_flex().id("dx-pins").children(pins), this.pinScroll, pins.length, "dx-pins")))
       .child(this.projectsHead(t, pins.length > 0))
-      .child(v_flex().id("dx-rows").track_scroll(this.scroll).flex_1().min_h(0).pb(12).overflow_y_scrollbar()
-        .on_scroll_wheel((_e, cx) => cx.notify())
-        .children(rows.length ? rows : [div().px(14).py(8).text_size(12).text_color(t.muted)
-          .child(this.query || this.hide || this.needsOnly ? "No session matches that filter." : "No spaces yet.")]))
-      .children([this.moreBelow(t, "dx-rows-more", this.scroll, rows.length)].filter(Boolean))
+      .child(this.scrollArea(t, div().flex_1().min_h(0),
+        v_flex().id("dx-rows").pb(12)
+          .children(rows.length ? rows : [div().px(14).py(8).text_size(12).text_color(t.muted)
+            .child(this.query || this.hide || this.needsOnly ? "No session matches that filter." : "No spaces yet.")]),
+        this.scroll, rows.length, "dx-rows"))
       .child(this.meta(t, sessions));
+  }
+
+  // A scrolling list filling `box`, with the "more" bars floating over its edges.
+  scrollArea(t, box, list, handle, count, id) {
+    return box.relative().flex().flex_col()
+      // track_scroll after overflow_y_scrollbar, or the handle reads all zeros.
+      .child(list.flex_1().min_h(0).overflow_y_scrollbar().mode("hover").track_scroll(handle)
+        .on_scroll_wheel((_e, cx) => cx.notify()))
+      .children([this.more(t, `${id}-less`, handle, count, true), this.more(t, `${id}-more`, handle, count, false)]
+        .filter(Boolean));
   }
 }
