@@ -1,6 +1,6 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState, ScrollHandle } from "gpui-base";
-import { agents, exec, openOverlay, panes, run, setAgentOrder, setShared, shared, spaces, theme } from "herdr";
+import { agents, exec, openOverlay, panes, run, setAgentOrder, settings, setShared, shared, spaces, theme } from "herdr";
 import { fleet, peerName, refreshFleet, sessionAt } from "./fleet.js";
 import { recordVisit } from "./history.js";
 import { linkRef, mark, movedTo, strongest, tabStatus } from "./look.js";
@@ -10,6 +10,8 @@ import { openSettings } from "./settings.js";
 import { loadTrackers, repoUrl, ticketLink } from "./trackers.js";
 
 const ROW = 28;
+// PINNED's height until its border is dragged; past it, PINNED scrolls on its own.
+const PIN_H = ROW * 8;
 // The status block's height in layouts/dev10x.json, so the sidebar's footer lines up with it.
 const STATUS_H = 26;
 // A project root's name is larger than session rows (13) and bold, to stand out while scrolling.
@@ -98,7 +100,8 @@ export class Sidebar {
     this.order = loadList("order");
     this.sessionOrder = loadMap("sessionOrder");
     this.hide = localStorage.getItem("hide") === "1";
-    this.stickPins = localStorage.getItem("stickPins") !== "0";
+    this.pinScroll = ScrollHandle.new();
+    this.pinH = Number(localStorage.getItem("pinH")) || PIN_H;
     this.input = InputState.new({ placeholder: "Filter by name, branch, ticket" });
     this.input.on("change", (_e, cx) => { this.query = this.input.value(); cx.notify(); });
     cx.timer.every(2000, (cx) => this.look(cx));
@@ -549,18 +552,10 @@ export class Sidebar {
     const pinned = projects.flatMap((p) => p.sessions).filter((s) => this.pins.includes(s.key) && this.visible(s))
       .sort((a, b) => this.pins.indexOf(a.key) - this.pins.indexOf(b.key));
     const pinDrag = { scope: "pins", drop: (dragged, target) => this.dropPin(dragged, target) };
-    let top = [];
-    if (pinned.length) {
-      const group = [this.pinnedHead(t), ...this.band(t, 0, pinned.map((s) => this.sessionRow(t, s, false, true, pinDrag)))];
-      order.push(...pinned.flatMap((s) => s.agents));
-      if (this.stickPins) {
-        top = group;
-      } else {
-        pinned.forEach((s, i) => at(`s:${s.key}`, i + 1));
-        rows.push(...group);
-      }
-      rows.push(this.groupHead(t, "PROJECTS"));
-    }
+    // PINNED has its own scroll area; `pinAt` finds a pinned row in it.
+    this.pinAt = Object.fromEntries(pinned.map((s, i) => [`s:${s.key}`, i]));
+    const pins = this.band(t, 0, pinned.map((s) => this.sessionRow(t, s, false, true, pinDrag)));
+    order.push(...pinned.flatMap((s) => s.agents));
     let bands = 0;
     for (const p of projects) {
       const saved = this.sessionOrder[p.key] ?? [];
@@ -587,7 +582,7 @@ export class Sidebar {
       rows.push(this.groupHead(t, "OUTSIDE THIS WINDOW"));
       rows.push(...out.map((s) => this.elsewhereRow(t, s)));
     }
-    return { head, top, rows, order };
+    return { head, pins, rows, order };
   }
 
   // Opens the running Orchestrator, else starts it in the knowledge base, else asks for one.
@@ -609,18 +604,34 @@ export class Sidebar {
       .child(div().flex_none().text_size(11).text_color(t.dim).child(s ? s.label : "Start"));
   }
 
-  // The pin icon keeps PINNED above the scrolling tree (filled) or lets it scroll away.
-  pinnedHead(t) {
-    return h_flex().flex_none().pl(8).pr(6).pt(10).pb(3).items_center()
-      .child(div().flex_1().text_size(10.5).font_semibold().text_color(t.dim).child("PINNED"))
-      .child(div().id("dx-stick-pins").p(3).rounded(3).hover((s) => s.bg(t.hover))
-        .on_click((_e, cx) => {
-          this.stickPins = !this.stickPins;
-          localStorage.setItem("stickPins", this.stickPins ? "1" : "0");
+  // PROJECTS' header is the border between the two areas: drag it to give one more room.
+  projectsHead(t, withPins) {
+    const resizing = Boolean(this.resizing);
+    return h_flex().id("dx-projects-head").flex_none().pl(8).pr(8).pt(10).pb(3).items_center()
+      .when(withPins, (el) => el.border_t(1).border_color(resizing ? t.accent : t.border).cursor_row_resize()
+        .hover((s) => s.border_color(t.accent))
+        .on_mouse_down("left", (e, cx) => {
+          this.resizing = { y: e.position.y, h: this.pinScroll.viewport_size().height };
           cx.notify();
-        })
-        .child(svg(`mods/workspace-chrome/${this.stickPins ? "pin" : "pin-off"}.svg`).size(12)
-          .text_color(this.stickPins ? t.accent : t.dim)));
+        }))
+      .child(div().flex_1().text_size(10.5).font_semibold().text_color(t.dim).child("PROJECTS"))
+      .when(withPins, (el) => el.child(div().text_size(11).text_color(resizing ? t.accent : t.dim).child("⇕")));
+  }
+
+  // Follows a drag of PROJECTS' header anywhere in the window; the height is remembered.
+  resize(e, cx) {
+    if (!this.resizing) return;
+    if (e.pressed_button !== "left") return this.stopResize(cx);
+    const moved = (e.position.y - this.resizing.y) / (settings().zoom || 1);
+    this.pinH = Math.max(ROW, Math.round(this.resizing.h + moved));
+    cx.notify();
+  }
+
+  stopResize(cx) {
+    if (!this.resizing) return;
+    this.resizing = null;
+    localStorage.setItem("pinH", String(this.pinH));
+    cx.notify();
   }
 
   headline(t, blocked) {
@@ -709,14 +720,22 @@ export class Sidebar {
     const sessions = projects.flatMap((p) => p.sessions);
     const header = this.header(t, sessions);
     const reveal = this.takeReveal();
-    const { head, top, rows, order } = this.build(t, projects);
+    const { head, pins, rows, order } = this.build(t, projects);
     setAgentOrder(order.map((a) => a.address));
-    if (reveal && reveal in this.rowAt) this.scroll.scroll_to_item(this.rowAt[reveal]);
+    if (reveal && reveal in this.pinAt) this.pinScroll.scroll_to_item(this.pinAt[reveal]);
+    else if (reveal && reveal in this.rowAt) this.scroll.scroll_to_item(this.rowAt[reveal]);
     return v_flex().size_full().min_h(0).bg(t.chrome)
       .on_mouse_up("left", (_e, cx) => { if (this.dragging) { this.dragging = null; cx.notify(); } })
+      .on_window_mouse_move((e, cx) => this.resize(e, cx))
+      .on_window_mouse_up("left", (_e, cx) => this.stopResize(cx))
       .child(header)
       .child(v_flex().flex_none().pt(4).children(head))
-      .when(top.length > 0, (el) => el.child(v_flex().flex_none().border_b(1).border_color(t.border).children(top)))
+      // PINNED and PROJECTS keep their headers and scroll apart, sharing the height.
+      .when(pins.length > 0, (el) => el
+        .child(this.groupHead(t, "PINNED"))
+        .child(v_flex().id("dx-pins").track_scroll(this.pinScroll).flex_none().max_h(this.pinH).overflow_y_scrollbar()
+          .children(pins)))
+      .child(this.projectsHead(t, pins.length > 0))
       .child(v_flex().id("dx-rows").track_scroll(this.scroll).flex_1().min_h(0).pb(12).overflow_y_scrollbar()
         .children(rows.length ? rows : [div().px(14).py(8).text_size(12).text_color(t.muted)
           .child(this.query || this.hide || this.needsOnly ? "No session matches that filter." : "No spaces yet.")]))

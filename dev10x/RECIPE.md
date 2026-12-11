@@ -102,8 +102,9 @@ Left to right, filling the window under the system title bar:
   `obsidian` command is missing and offers to create a vault (`<drive>/KB/.obsidian`)
   on each cloud drive in the home folder (GDrive, Google Drive, Dropbox, OneDrive,
   pCloudDrive, Nextcloud, macOS CloudStorage), else `~/KB`.
-- **PINNED** stays above the scrolling tree while its pin icon is filled (the default);
-  clicking the icon lets it scroll with the projects again. The choice is remembered.
+- **PINNED and PROJECTS** each keep their header in place and scroll their own rows.
+  PINNED takes up to eight rows (`PIN_H`); dragging PROJECTS' header (`⇕`) up or down
+  gives one area room from the other, and the height (`pinH`) is remembered.
 - **New session (`mods/dev10x-new/`):** a git project's `+` opens a field for an issue
   link, a ticket number or any task. Enter makes `<repo>-N` in `.worktrees/` next to the
   repo (branch `<repo>-N` from `origin/develop`, `development`, `trunk`, `main` or
@@ -162,7 +163,7 @@ Left to right, filling the window under the system title bar:
   gets an `accent` border, and a plain click still selects. The order is remembered.
 - **A question comes forward once:** when the shown session starts waiting, the
   dock shows Question. Switching away stays switched until the next wait.
-- **Remembered:** pins, project order, folds and "Hide idle and done". The filter
+- **Remembered:** pins, project order, folds, PINNED's height and "Hide idle and done". The filter
   and "Show only these" last until reload.
 - **Back after a reboot:** each terminal running a Claude session carries its id as
   the core label `dev10x.claude-session`. A reboot leaves the terminal a shell at
