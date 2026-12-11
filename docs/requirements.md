@@ -62,6 +62,7 @@ so instead of being removed.
 | R54 | A finished turn or a push in a session refreshes that folder's PR at once. | [Daemon](daemon.md#what-it-watches) |
 | R55 | The daemon starts with the computer (systemd) and, without that, the mod starts it. | [Daemon](daemon.md#starting-it) |
 | R56 | The window stays fast with many spaces open: one sidebar does the background work, `▦ Board` reuses the open board, and a board off screen does nothing. | [Sidebar](sidebar.md#speed), [Board](board.md#opening-it) |
+| R57 | Go to also finds a tab by the name of the session running in it. | [Sessions](sessions.md#go-to) |
 
 One-off requests (moving running sessions from Herdr to the Herdr app, renaming
 sessions after their branch) changed the person's sessions, not the desk, and

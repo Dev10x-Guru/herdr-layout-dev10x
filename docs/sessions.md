@@ -27,6 +27,9 @@
   much for each week of age.
 - Typing a ticket (`abc-123`) or a PR number (`#2404`) finds the session; each
   row shows them.
+- Typing part of a Claude session's name (its `--name` or `/rename`) finds the
+  tab that runs it. A row shows the names of its sessions instead of just
+  "claude"; a long name is cut short.
 
 ## Back and forward
 

@@ -6,7 +6,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { agents, spaces, terminals, run, hc, theme, settings, props, closeOverlay, openOverlay, shared, setShared } from "herdr";
+import { agents, panes, spaces, terminals, run, hc, theme, settings, props, closeOverlay, openOverlay, shared, setShared } from "herdr";
 
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 
@@ -44,6 +44,7 @@ function spaceAvatar(name) {
 
 export const VISITS = "dev10x.visits";
 const REFS = "dev10x.refs";
+const FLEET = "dev10x.fleet";
 const FREQUENT = 6;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
@@ -97,13 +98,21 @@ export default class Picker extends View {
     // The dev10x sidebar publishes each tab's ticket and PR, so "pay-1704" or "#2404" finds it.
     const refs = shared(REFS) ?? {};
     const refWords = (id) => [refs[id]?.ticket, refs[id]?.pr ? `#${refs[id].pr}` : null];
+    // It also publishes each terminal's Claude session, so a session's name finds its tab.
+    const sessions = shared(FLEET)?.byAddress ?? {};
+    const sessionsOf = new Map();
+    for (const p of panes()) {
+      const name = sessions[p.terminal]?.name;
+      if (name) sessionsOf.set(p.tab, [...(sessionsOf.get(p.tab) ?? []), name]);
+    }
     const groups = spaces().map((w) => {
       const ctxs = w.tabs
         .map((ctx) => {
           const mine = all.filter((a) => a.tab === ctx.id);
-          return { w, ctx, mine, team: teamOf(mine.map((a) => a.address)), ref: refWords(ctx.id).filter(Boolean).join(" ") };
+          const named = sessionsOf.get(ctx.id) ?? [];
+          return { w, ctx, mine, named, team: teamOf(mine.map((a) => a.address)), ref: refWords(ctx.id).filter(Boolean).join(" ") };
         })
-        .filter((c) => !f || [w.name, c.ctx.name, ...c.mine.map((a) => a.program?.name ?? ""), ...refWords(c.ctx.id)]
+        .filter((c) => !f || [w.name, c.ctx.name, ...c.mine.map((a) => a.program?.name ?? ""), ...c.named, ...refWords(c.ctx.id)]
           .filter(Boolean).join(" ").toLowerCase().includes(f));
       return { w, ctxs };
     });
@@ -243,7 +252,7 @@ export default class Picker extends View {
           .child(div().w(12).child("+"))
           .child(label);
       }
-      const who = r.mine.map((a) => a.program?.name ?? "agent").join(" · ");
+      const who = (r.named.length ? r.named : r.mine.map((a) => a.program?.name ?? "agent")).join(" · ");
       const here = r.w.active && r.ctx.active;
       return h_flex()
         .id(`pk-${r.ctx.id}`)
@@ -264,7 +273,7 @@ export default class Picker extends View {
         .when(r.ctx.status === "blocked", (el) => el.child(div().text_size(11).text_color(t.blocked).child("needs you")))
         .when(r.ctx.status === "done", (el) => el.child(div().text_size(11).text_color(t.done).child("finished")))
         .when(!!r.ref, (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child(r.ref)))
-        .child(div().text_size(11).text_color(t.dim).child(r.frequent ? r.w.name : who + (r.team ? `  +${r.team}` : "")));
+        .child(div().flex_none().max_w(220).truncate().text_size(11).text_color(t.dim).child(r.frequent ? r.w.name : who + (r.team ? `  +${r.team}` : "")));
     };
 
     return v_flex()
