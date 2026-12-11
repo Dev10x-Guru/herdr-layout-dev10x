@@ -3,11 +3,13 @@
 //   work / question: the stack in the right column     switch: its pills
 //   tabs: the bar above the terminals                  status: the bar below them
 //   settings: the Dev10x settings popup (knowledge base folder, Orchestrator)
+//   board: a tab with every session as a card in kanban columns
 // Anywhere in the window the mouse's back and forward buttons walk the sessions shown; the
 // status bar, always on screen, is the one part that listens.
 
 import { View, div } from "gpui-kit";
 import { props } from "herdr";
+import { Board } from "./board.js";
 import { historyButtons } from "./history.js";
 import { PaneHeader } from "./pane.js";
 import { Question } from "./question.js";
@@ -29,6 +31,7 @@ const PARTS = {
   tabs: Tabs,
   status: Status,
   settings: Settings,
+  board: Board,
 };
 
 export default class Dev10x extends View {

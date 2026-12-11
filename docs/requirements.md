@@ -53,6 +53,8 @@ so instead of being removed.
 | R45 | Gemini CLI sessions show in the tree with their status, like Claude sessions. | [Sessions](sessions.md#gemini-cli) |
 | R46 | A new session can start Gemini CLI, offering Gemini's own commands instead of Claude skills. | [Sessions](sessions.md#gemini-cli) |
 | R47 | A Gemini CLI session comes back after a reboot. | [Sessions](sessions.md#gemini-cli) |
+| R48 | A board shows every session as a card in kanban columns: needs you, working, in review, ready to merge, idle. | [Board](board.md) |
+| R49 | A board card shows what the session is doing, as Overwatch's overview does: its question, task progress and last paragraph. | [Board](board.md#cards) |
 
 One-off requests (moving running sessions from Herdr to the Herdr app, renaming
 sessions after their branch) changed the person's sessions, not the desk, and
