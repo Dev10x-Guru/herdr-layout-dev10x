@@ -2,6 +2,7 @@
 //   sidebar: projects > sessions (tabs with agents)   pane: each pane's header
 //   work / question: the stack in the right column     switch: its pills
 //   tabs: the bar above the terminals                  status: the bar below them
+//   settings: the Dev10x settings popup (knowledge base folder, Orchestrator)
 // Anywhere in the window the mouse's back and forward buttons walk the sessions shown; the
 // status bar, always on screen, is the one part that listens.
 
@@ -10,6 +11,7 @@ import { props } from "herdr";
 import { historyButtons } from "./history.js";
 import { PaneHeader } from "./pane.js";
 import { Question } from "./question.js";
+import { Settings } from "./settings.js";
 import { Sidebar } from "./sidebar.js";
 import { Status } from "./status.js";
 import { Switch } from "./switch.js";
@@ -26,6 +28,7 @@ const PARTS = {
   switch: Switch,
   tabs: Tabs,
   status: Status,
+  settings: Settings,
 };
 
 export default class Dev10x extends View {

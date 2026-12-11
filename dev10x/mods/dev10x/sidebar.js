@@ -4,7 +4,9 @@ import { agents, exec, openOverlay, panes, run, setAgentOrder, setShared, shared
 import { fleet, peerName, refreshFleet, sessionAt } from "./fleet.js";
 import { recordVisit } from "./history.js";
 import { linkRef, mark, movedTo, strongest, tabStatus } from "./look.js";
+import { loadSettings, openOrchestrator, orchestratorSpace } from "./orchestrator.js";
 import { prOf, ticketOf } from "./session.js";
+import { openSettings } from "./settings.js";
 import { loadTrackers, repoUrl, ticketLink } from "./trackers.js";
 
 const ROW = 28;
@@ -538,6 +540,12 @@ export class Sidebar {
     this.shown = [];
     this.rowAt = {};
     const at = (key, offset = 0) => { this.rowAt[key] ??= rows.length + offset; };
+    // The Orchestrator has its own row above everything, filter or not, and nowhere else.
+    const conductor = orchestratorSpace()?.id;
+    const own = projects.flatMap((p) => p.sessions).filter((s) => s.space.id === conductor);
+    order.push(...own.flatMap((s) => s.agents));
+    const head = [this.orchestratorRow(t, own[0] ?? null)];
+    projects = projects.map((p) => ({ ...p, sessions: p.sessions.filter((s) => s.space.id !== conductor) }));
     const pinned = projects.flatMap((p) => p.sessions).filter((s) => this.pins.includes(s.key) && this.visible(s))
       .sort((a, b) => this.pins.indexOf(a.key) - this.pins.indexOf(b.key));
     const pinDrag = { scope: "pins", drop: (dragged, target) => this.dropPin(dragged, target) };
@@ -579,7 +587,26 @@ export class Sidebar {
       rows.push(this.groupHead(t, "OUTSIDE THIS WINDOW"));
       rows.push(...out.map((s) => this.elsewhereRow(t, s)));
     }
-    return { top, rows, order };
+    return { head, top, rows, order };
+  }
+
+  // Opens the running Orchestrator, else starts it in the knowledge base, else asks for one.
+  orchestratorRow(t, s) {
+    const id = "dx-orchestrator";
+    const selected = Boolean(s?.space.active && s?.tab.active);
+    return this.row(t, id, ROOT_PAD, selected)
+      .on_click((_e, cx) => {
+        if (s) return this.open(s);
+        cx.spawn(async () => {
+          const { kb } = await loadSettings();
+          if (!kb) return openSettings();
+          await openOrchestrator(kb).catch((e) => { console.log(`dev10x orchestrator: ${e}`); openSettings(); });
+        });
+      })
+      .child(div().w(14).flex_none().text_size(12).text_color(t.accent).child("◎"))
+      .child(s ? mark(t, s.status) : div())
+      .child(div().flex_1().min_w(0).truncate().text_size(ROOT_TEXT).font_bold().text_color(t.foreground).child("Orchestrator"))
+      .child(div().flex_none().text_size(11).text_color(t.dim).child(s ? s.label : "Start"));
   }
 
   // The pin icon keeps PINNED above the scrolling tree (filled) or lets it scroll away.
@@ -652,7 +679,7 @@ export class Sidebar {
         .child(h_flex().gap(2).items_center()
           .child(div().id("dx-settings").p(4).rounded(3).text_color(t.dim)
             .hover((s) => s.bg(t.hover).text_color(t.foreground))
-            .on_click(() => run("app.settings"))
+            .on_click(() => openSettings())
             .child(svg("mods/workspace-chrome/settings.svg").size(14).text_color(t.dim)))
           .child(div().id("dx-space-new").px(6).rounded(3).text_color(t.dim)
             .hover((s) => s.bg(t.hover).text_color(t.foreground))
@@ -682,12 +709,13 @@ export class Sidebar {
     const sessions = projects.flatMap((p) => p.sessions);
     const header = this.header(t, sessions);
     const reveal = this.takeReveal();
-    const { top, rows, order } = this.build(t, projects);
+    const { head, top, rows, order } = this.build(t, projects);
     setAgentOrder(order.map((a) => a.address));
     if (reveal && reveal in this.rowAt) this.scroll.scroll_to_item(this.rowAt[reveal]);
     return v_flex().size_full().min_h(0).bg(t.chrome)
       .on_mouse_up("left", (_e, cx) => { if (this.dragging) { this.dragging = null; cx.notify(); } })
       .child(header)
+      .child(v_flex().flex_none().pt(4).children(head))
       .when(top.length > 0, (el) => el.child(v_flex().flex_none().border_b(1).border_color(t.border).children(top)))
       .child(v_flex().id("dx-rows").track_scroll(this.scroll).flex_1().min_h(0).pb(12).overflow_y_scrollbar()
         .children(rows.length ? rows : [div().px(14).py(8).text_size(12).text_color(t.muted)

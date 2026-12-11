@@ -87,6 +87,21 @@ Left to right, filling the window under the system title bar:
 - **Names:** a tab, its row, its pane header and Work's title show the Claude session's
   current name (it follows `/rename` and the auto title); Herdr's own tab name only where
   no session runs.
+- **Orchestrator (`orchestrator.js`):** a `◎ Orchestrator` row sits above PINNED and
+  ignores the filter. It shows the space named `orchestrator`, or starts Claude Code there
+  in the knowledge base folder from `~/.config/herdr-app/dev10x/orchestrator.json`
+  (`{"kb": "/path"}`). Its first message gives it the job: list the sessions (`hc ls`,
+  ListAgents), reach them with SendMessage, join dev10x bus as `orchestrator`, or propose
+  installing `dev10x-comm@Dev10x-Guru` if no bus is set up, and report who waits.
+  That session appears nowhere else in the tree.
+- **Dev10x settings (`settings.js`):** Herdr's Settings has fixed sections, so the
+  sidebar gear opens a Dev10x popup, with "Herdr settings…" one click away. It sets the
+  knowledge base folder (typed or chosen), says whether it is an Obsidian vault and
+  whether dev10x bus is installed (and copies its install commands), and starts or shows
+  the Orchestrator. With no folder there, it links Obsidian's download page when the
+  `obsidian` command is missing and offers to create a vault (`<drive>/KB/.obsidian`)
+  on each cloud drive in the home folder (GDrive, Google Drive, Dropbox, OneDrive,
+  pCloudDrive, Nextcloud, macOS CloudStorage), else `~/KB`.
 - **PINNED** stays above the scrolling tree while its pin icon is filled (the default);
   clicking the icon lets it scroll with the projects again. The choice is remembered.
 - **New session (`mods/dev10x-new/`):** a git project's `+` opens a field for an issue
