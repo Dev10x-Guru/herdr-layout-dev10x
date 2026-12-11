@@ -64,6 +64,7 @@ so instead of being removed.
 | R56 | The window stays fast with many spaces open: one sidebar does the background work, `▦ Board` reuses the open board, and a board off screen does nothing. | [Sidebar](sidebar.md#speed), [Board](board.md#opening-it) |
 | R57 | Go to also finds a tab by the name of the session running in it. | [Sessions](sessions.md#go-to) |
 | R58 | A History tab beside the Board lists closed sessions, including ones suspended by accident with Ctrl+Z, and brings each one back. | [History](history.md), [Daemon](daemon.md#what-it-watches) |
+| R59 | Colleagues can fork the desk, install it with one script, and work on it in a dev mode that puts every saved change in the window at once; releases are versioned. | [README](../README.md#make-it-yours-fork-and-dev-mode) |
 
 One-off requests (moving running sessions from Herdr to the Herdr app, renaming
 sessions after their branch) changed the person's sessions, not the desk, and
