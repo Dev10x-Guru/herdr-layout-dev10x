@@ -620,6 +620,23 @@ export class Sidebar {
       .when(withPins, (el) => el.child(div().text_size(11).text_color(resizing ? t.accent : t.dim).child("⇕")));
   }
 
+  // Under a list that has more below: a bar instead of an always-shown scrollbar. A click
+  // shows the next page. Sizes are the last layout's, so a wheel turn re-renders.
+  moreBelow(t, id, handle, count) {
+    const view = handle.viewport_size().height;
+    const left = handle.content_size().height - handle.offset().y - view;
+    if (!count || !view || left <= 1) return null;
+    return h_flex().id(id).flex_none().h(20).px(8).gap(6).items_center().cursor_pointer()
+      .border_t(1).border_color(t.border).bg(t.chrome).hover((s) => s.bg(t.hover))
+      .on_click((_e, cx) => {
+        handle.scroll_to_item(Math.min(count - 1, Math.floor((handle.offset().y + view * 2) / ROW) - 1));
+        cx.notify();
+      })
+      .child(div().flex_1().h(1).bg(t.dim))
+      .child(div().flex_none().text_size(11).text_color(t.foreground).child(`▼ ${Math.ceil(left / ROW)} more`))
+      .child(div().flex_1().h(1).bg(t.dim));
+  }
+
   // Follows a drag of PROJECTS' header anywhere in the window; the height is remembered.
   resize(e, cx) {
     if (!this.resizing) return;
@@ -736,11 +753,15 @@ export class Sidebar {
       .when(pins.length > 0, (el) => el
         .child(this.groupHead(t, "PINNED"))
         .child(v_flex().id("dx-pins").track_scroll(this.pinScroll).flex_none().max_h(this.pinH).overflow_y_scrollbar()
-          .children(pins)))
+          .on_scroll_wheel((_e, cx) => cx.notify())
+          .children(pins))
+        .children([this.moreBelow(t, "dx-pins-more", this.pinScroll, pins.length)].filter(Boolean)))
       .child(this.projectsHead(t, pins.length > 0))
       .child(v_flex().id("dx-rows").track_scroll(this.scroll).flex_1().min_h(0).pb(12).overflow_y_scrollbar()
+        .on_scroll_wheel((_e, cx) => cx.notify())
         .children(rows.length ? rows : [div().px(14).py(8).text_size(12).text_color(t.muted)
           .child(this.query || this.hide || this.needsOnly ? "No session matches that filter." : "No spaces yet.")]))
+      .children([this.moreBelow(t, "dx-rows-more", this.scroll, rows.length)].filter(Boolean))
       .child(this.meta(t, sessions));
   }
 }

@@ -107,7 +107,10 @@ Left to right, filling the window under the system title bar:
   pCloudDrive, Nextcloud, macOS CloudStorage), else `~/KB`.
 - **PINNED and PROJECTS** each keep their header in place and scroll their own rows.
   PINNED takes up to eight rows (`PIN_H`); dragging PROJECTS' header (`⇕`) up or down
-  gives one area room from the other, and the height (`pinH`) is remembered.
+  gives one area room from the other, and the height (`pinH`) is remembered. Under an
+  area with rows below what fits, a 20px bar `── ▼ N more ──` (N from the hidden height
+  over `ROW`) scrolls it a page on click; its scroll handle's sizes are the last
+  layout's, so a wheel turn on the area re-renders to keep the bar right.
 - **New session (`mods/dev10x-new/`):** a git project's `+` opens a field for an issue
   link, a ticket number or any task. Enter makes `<repo>-N` in `.worktrees/` next to the
   repo (branch `<repo>-N` from `origin/develop`, `development`, `trunk`, `main` or
