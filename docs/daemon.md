@@ -17,6 +17,11 @@ change pushed to it, so nothing waits on a spawned program.
   hand waits at least 5 seconds between calls for the same branch.
 - **Transcripts:** the board tells it which transcript each card shows. The
   daemon follows their folders with inotify and reads only what was appended.
+- **Claude sessions:** it follows Claude Code's running-session files
+  (`~/.claude/sessions/`) with inotify, and looks again whenever a terminal
+  changes. A session whose process is stopped is suspended (Ctrl+Z); one whose
+  file is gone, or whose process died, has ended. It keeps where each one ran:
+  terminal, space, tab and folder. See [History](history.md).
 - **Right away:** a finished turn in a terminal, or a `git push` or `gh pr`
   command in a transcript, refreshes that folder's PR at once.
 - What no window has asked about for 3 minutes is dropped.
@@ -25,12 +30,12 @@ change pushed to it, so nothing waits on a spawned program.
 
 - Every change is a domain event: `PullRequestRefreshed`, `RecapRead`,
   `TerminalChanged`, `TerminalRemoved`, `TerminalsSynced`,
-  `HerdrConnectionChanged`. Each one is numbered, kept in the database's event log
+  `HerdrConnectionChanged`, `SessionChanged`, `SessionForgotten`. Each one is numbered, kept in the database's event log
   (the last 20,000), turned into view changes and sent to every window.
 - A window sends commands: `Watch` (what it shows), `Refresh` (everything it
   watches, now), `RefreshPullRequest`, `RefreshRecap`. Each command is answered
   with its result.
-- PRs and transcript summaries are saved, so after a restart the daemon serves
+- PRs, transcript summaries and Claude sessions are saved, so after a restart the daemon serves
   them at once and refreshes them in the background. Terminals are always taken
   fresh from herdr-core.
 

@@ -14,6 +14,8 @@ const START_AFTER = 2;
 
 export const PULL_REQUESTS = "pullRequests";
 export const RECAPS = "recaps";
+export const SESSIONS = "sessions";
+export const TERMINALS = "terminals";
 
 const open = new Set();
 

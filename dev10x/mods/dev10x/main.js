@@ -4,12 +4,14 @@
 //   tabs: the bar above the terminals                  status: the bar below them
 //   settings: the Dev10x settings popup (knowledge base folder, Orchestrator)
 //   board: a tab with every session as a card in kanban columns
+//   closed: the History tab beside it, ended and suspended sessions to bring back
 // Anywhere in the window the mouse's back and forward buttons walk the sessions shown; the
 // status bar, always on screen, is the one part that listens.
 
 import { View, div } from "gpui-kit";
 import { props } from "herdr";
 import { Board } from "./board.js";
+import { Closed } from "./closed.js";
 import { historyButtons } from "./history.js";
 import { PaneHeader } from "./pane.js";
 import { Question } from "./question.js";
@@ -32,6 +34,7 @@ const PARTS = {
   status: Status,
   settings: Settings,
   board: Board,
+  closed: Closed,
 };
 
 export default class Dev10x extends View {

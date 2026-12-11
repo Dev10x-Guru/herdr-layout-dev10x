@@ -73,32 +73,35 @@ function problems(pr) {
   return out;
 }
 
-// A board tab is named Board and holds no terminal. Its mod pane carries no title in
-// panes(), so the tab is found by name in spaces().
-const isBoardTab = (tab, ps) => tab.name === TAB_NAME && !ps.some((p) => p.tab === tab.id && p.terminal);
+// A desk tab (the board, the history) is found by its name and holds no terminal. Its mod
+// pane carries no title in panes(), so the tab is found by name in spaces().
+const isDeskTab = (name, tab, ps) => tab.name === name && !ps.some((p) => p.tab === tab.id && p.terminal);
 
-const boardTabs = () => {
+const deskTabs = (name) => {
   const ps = panes();
-  return spaces().flatMap((space) => space.tabs.filter((tab) => isBoardTab(tab, ps)).map((tab) => ({ space, tab })));
+  return spaces().flatMap((space) => space.tabs.filter((tab) => isDeskTab(name, tab, ps)).map((tab) => ({ space, tab })));
 };
 
-// One board tab is enough: show the open one, in whichever space it is, else open it in
+// One tab of each is enough: show the open one, in whichever space it is, else open it in
 // the shown space.
-export function openBoard() {
-  const open = boardTabs()[0];
+export function openDeskTab(name, role) {
+  const open = deskTabs(name)[0];
   if (open) {
     run("space.select", { id: open.space.id });
     run("tab.select", { id: open.tab.id });
     return;
   }
-  run("tab.new", { name: TAB_NAME, mod: "dev10x", props: { role: "board" } });
+  run("tab.new", { name, mod: "dev10x", props: { role } });
 }
 
-// A board nobody looks at does nothing: Herdr keeps a hidden tab's copy running.
-const boardShown = () => {
+export const openBoard = () => openDeskTab(TAB_NAME, "board");
+
+// A desk tab nobody looks at does nothing: Herdr keeps a hidden tab's copy running.
+export const deskTabShown = (name) => {
   const tab = spaces().find((s) => s.active)?.tabs.find((t) => t.active);
-  return !!tab && isBoardTab(tab, panes());
+  return !!tab && isDeskTab(name, tab, panes());
 };
+const boardShown = () => deskTabShown(TAB_NAME);
 
 // "how long since" on the cards only moves by the minute.
 const SINCE_MS = 30000;
@@ -237,7 +240,10 @@ export class Board {
           .child(live ? "● live from the desk daemon" : "○ no desk daemon, reading directly"))
         .child(div().id("dx-board-refresh").px(8).h(24).flex().items_center().rounded(5).border(1)
           .border_color(t.border).text_size(12).text_color(t.foreground).cursor_pointer()
-          .hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.refresh(cx)).child("↻ Refresh")))
+          .hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.refresh(cx)).child("↻ Refresh"))
+        .child(div().id("dx-board-history").px(8).h(24).flex().items_center().rounded(5).border(1)
+          .border_color(t.border).text_size(12).text_color(t.foreground).cursor_pointer()
+          .hover((s) => s.bg(t.hover)).on_click(() => openDeskTab("History", "closed")).child("↺ History")))
       .child(h_flex().flex_1().min_h(0).gap(10).children(LANES.map((l) => this.lane(t, l, byLane[l.key]))));
   }
 }

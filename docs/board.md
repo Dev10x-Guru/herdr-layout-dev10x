@@ -11,6 +11,7 @@ glance what needs you and what is close to done.
 - A board that is not on screen does nothing: it reads no transcripts and draws
   nothing until it is shown again.
 - A click on a card shows that session's space and tab.
+- `↺ History` in its header opens the [closed sessions](history.md).
 
 ## Columns
 

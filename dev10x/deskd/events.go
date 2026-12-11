@@ -10,6 +10,8 @@ const (
 	TerminalRemoved        = "TerminalRemoved"
 	TerminalsSynced        = "TerminalsSynced"
 	HerdrConnectionChanged = "HerdrConnectionChanged"
+	SessionChanged         = "SessionChanged"
+	SessionForgotten       = "SessionForgotten"
 )
 
 // Commands.
@@ -54,6 +56,16 @@ type TerminalsSyncedData struct {
 
 type HerdrConnectionChangedData struct {
 	Online bool `json:"online"`
+}
+
+// A session started, was suspended or resumed, moved terminal or ended.
+type SessionChangedData struct {
+	Session SessionView `json:"session"`
+}
+
+// An ended session dropped out of the history.
+type SessionForgottenData struct {
+	SessionID string `json:"sessionId"`
 }
 
 // Watch tells the daemon what a client shows. Items not sent again for a while are

@@ -28,7 +28,9 @@ func TestDaemonServesAWatchedPR(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		done <- serve(ctx, []string{"-addr", "127.0.0.1:0", "-db", filepath.Join(dir, "desk.db"),
-			"-runtime", runtime, "-hc-socket", fakeCore(t)}, func(a net.Addr) { addrs <- a })
+			"-runtime", runtime, "-hc-socket", fakeCore(t), "-sessions", filepath.Join(dir, "sessions"),
+			"-projects", filepath.Join(dir, "projects")},
+			func(a net.Addr) { addrs <- a })
 	}()
 	addr := <-addrs
 
