@@ -1,0 +1,53 @@
+# Sessions
+
+## Names
+
+- A tab, its tree row, its pane header and Work's title show the Claude
+  session's current name. It follows `/rename` and the automatic title.
+- A tab running a Claude session is renamed after it, so Herdr's own lists
+  (Go to, the palette) show the name, not a number. A name you gave a tab is kept.
+
+## New session
+
+- A git project's `+` opens a field: an issue link, a ticket number or any task.
+- Enter makes a worktree `<repo>-N` in `.worktrees/` next to the repo, on a
+  branch of the same name from the repo's default base (`origin/develop`, then
+  `development`, `trunk`, `main` or `master`), opens a space there and starts the
+  chosen agent with `/<skill> <text>`.
+- `N` is one past the highest number taken by a worktree folder or by a branch
+  left behind after its worktree was removed, so a leftover branch never makes
+  it fail.
+- Per repo it remembers the agent, the starred skills and the five used last,
+  shown as chips. "Find a skill…" searches every installed skill; ☆ stars one.
+- Projects outside git keep Herdr's new menu.
+
+## Go to
+
+- The six tabs visited most come first, under FREQUENT. A visit counts half as
+  much for each week of age.
+- Typing a ticket (`abc-123`) or a PR number (`#2404`) finds the session; each
+  row shows them.
+
+## Back and forward
+
+- The tabs shown, in order, are a history like a browser's.
+- The mouse's back and forward buttons walk it anywhere in the window, over
+  terminals too. One press is one step; closed tabs are skipped.
+
+## Keys
+
+- `alt-n` shows the next waiting session (wrapping); `alt-g` the waiting one.
+  They are set in `keys.json`; the Question buttons show their keys.
+- Text in Work and Question can be selected and copied.
+
+## Back after a reboot
+
+- A terminal running a Claude session keeps the session's id. After a reboot,
+  the first time the desk sees that terminal showing a shell, it types
+  `claude --resume <id>` there, one terminal a second.
+- A session ended by hand stays ended.
+
+## Not tried by hand
+
+- The new-session dialog end to end after the leftover-branch fix.
+- The mouse's back and forward buttons over terminals.
