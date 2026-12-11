@@ -107,10 +107,15 @@ Left to right, filling the window under the system title bar:
   pCloudDrive, Nextcloud, macOS CloudStorage), else `~/KB`.
 - **PINNED and PROJECTS** each keep their header in place and scroll their own rows.
   PINNED takes up to eight rows (`PIN_H`); dragging PROJECTS' header (`⇕`) up or down
-  gives one area room from the other, and the height (`pinH`) is remembered. Under an
-  area with rows below what fits, a 20px bar `── ▼ N more ──` (N from the hidden height
-  over `ROW`) scrolls it a page on click; its scroll handle's sizes are the last
-  layout's, so a wheel turn on the area re-renders to keep the bar right.
+  gives one area room from the other, and the height (`pinH`) is remembered. PINNED gets
+  a definite height, the smaller of `pinH` and its rows: a scroll area with only
+  `max_h` grows to its content and never scrolls. Each area is a `relative` box holding
+  the list (`overflow_y_scrollbar().mode("hover")`, then `track_scroll`: called before
+  the scrollbar, the handle reads zeros) and, floating `absolute` over its bottom edge
+  when rows are below, a 20px bar `── ▼ N more ──`, and over its top edge when scrolled
+  down, `── ▲ N more ──` (N from the hidden height over `ROW`). A click scrolls a page
+  that way. Floating, they never move the rows. The handle's sizes are the last
+  layout's, so a wheel turn on the area re-renders to keep the bars right.
 - **New session (`mods/dev10x-new/`):** a git project's `+` opens a field for an issue
   link, a ticket number or any task. Enter makes `<repo>-N` in `.worktrees/` next to the
   repo (branch `<repo>-N` from `origin/develop`, `development`, `trunk`, `main` or
