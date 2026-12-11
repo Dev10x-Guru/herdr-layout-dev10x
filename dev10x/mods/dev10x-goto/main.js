@@ -2,7 +2,8 @@
 // sidebar counts each time a tab becomes the shown one (shared "dev10x.visits"); the top
 // FREQUENT tabs by visits, fading over a week, lead the list. Then, as in `picker`: spaces
 // with something that needs you, quiet spaces folded into "earlier", new work last.
-// Type to filter, ↑/↓ and Enter to go, ctrl+d to close a tab, Esc to leave.
+// Type to filter (space, tab, program, ticket, PR or Claude session name), ↑/↓ and Enter to
+// go, ctrl+d to close a tab, Esc to leave.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";

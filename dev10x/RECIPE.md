@@ -268,6 +268,11 @@ Left to right, filling the window under the system title bar:
 
 ## Watch out
 
+- The app hot-reloads a mod when a file under `~/.config/herdr-app/mods/<mod>` changes,
+  but not through a symlink: with the mod folder linked to a checkout, a broken save
+  showed no error in `herdr-app status`, and the same save in a copied folder did. So
+  `install.sh --watch` copies every second what changed (`find -newer` a stamp), instead
+  of linking.
 - Claude Code started in a shell reports nothing to Herdr: `agents()` is empty and
   `tab.status` null. Status comes from `claude agents --json`, joined on
   `foreground.pid` from `hc get`. Don't join on the folder: several sessions share
