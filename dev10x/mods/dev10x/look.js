@@ -1,7 +1,7 @@
 import { div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, TextView } from "gpui-base";
 import { agents, home, keys, panes, run, spaces } from "herdr";
-import { sessionAt, STATUS } from "./fleet.js";
+import { geminiStatus, sessionAt, STATUS } from "./fleet.js";
 
 export const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
 
@@ -23,7 +23,7 @@ export function strongest(statuses) {
 }
 
 export function paneStatus(p) {
-  return strongest([p.status, STATUS[sessionAt(p.terminal)?.status]]);
+  return strongest([p.status, STATUS[sessionAt(p.terminal)?.status], geminiStatus(p)]);
 }
 
 // A caller looping over many tabs passes the panes it already read: panes() copies every pane.

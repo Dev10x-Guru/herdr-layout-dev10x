@@ -47,7 +47,26 @@
   `claude --resume <id>` there, one terminal a second.
 - A session ended by hand stays ended.
 
+## Gemini CLI
+
+- A tab running Gemini CLI is a session row in the tree, with Gemini's icon.
+- Its status comes from the glyph Gemini puts first in the terminal title:
+  `✋` needs you, `✦` working, `◇` idle. Gemini shows it with
+  `"ui": {"showStatusInTitle": true}` in its settings; without it the row shows
+  no status.
+- In the new-session field, choosing Gemini lists Gemini's own slash commands
+  (personal, the repo's `.gemini/commands` and each extension's) instead of
+  Claude skills, and remembers its own starred and recent ones. With no command
+  chosen, the text alone is the first message.
+- After a reboot, a terminal that ran Gemini gets `gemini --resume latest`, which
+  resumes the newest Gemini session of that folder. When several terminals in
+  one folder ran Gemini, only one is resumed, since they would all resume the
+  same session.
+- The Orchestrator stays a Claude Code session.
+
 ## Not tried by hand
+
+- Everything in "Gemini CLI": Gemini CLI was not installed where it was written.
 
 - The new-session dialog end to end after the leftover-branch fix.
 - The mouse's back and forward buttons over terminals.

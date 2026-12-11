@@ -1,7 +1,7 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState, ScrollHandle } from "gpui-base";
 import { agents, exec, openOverlay, panes, run, setAgentOrder, settings, setShared, shared, spaces, theme } from "herdr";
-import { fleet, peerName, refreshFleet, sessionAt } from "./fleet.js";
+import { fleet, isGemini, peerName, refreshFleet, sessionAt } from "./fleet.js";
 import { recordVisit } from "./history.js";
 import { linkRef, mark, movedTo, strongest, tabStatus } from "./look.js";
 import { NAME, NICKNAME, loadSettings, openOrchestrator, orchestratorSpace } from "./orchestrator.js";
@@ -176,14 +176,14 @@ export class Sidebar {
     });
   }
 
-  // A session is a tab with an agent or a running Claude session. A space with neither is one
-  // quiet row, so a worktree nobody works in right now stays reachable.
+  // A session is a tab with an agent, a running Claude session or Gemini CLI. A space with none is
+  // one quiet row, so a worktree nobody works in right now stays reachable.
   sessionsOf(space, ps, list) {
     const paneOf = (tab) => {
       const terminals = ps.filter((p) => p.tab === tab.id && p.terminal);
       const agent = list.find((a) => a.tab === tab.id);
-      return terminals.find((p) => sessionAt(p.terminal)) ?? terminals.find((p) => p.pane === agent?.pane)
-        ?? terminals.find((p) => p.focused) ?? terminals[0];
+      return terminals.find((p) => sessionAt(p.terminal)) ?? terminals.find(isGemini)
+        ?? terminals.find((p) => p.pane === agent?.pane) ?? terminals.find((p) => p.focused) ?? terminals[0];
     };
     const row = (tab, label, status, session) => {
       const pane = paneOf(tab);
@@ -197,8 +197,8 @@ export class Sidebar {
       };
     };
     const busy = space.tabs.filter((tab) => {
-      const session = sessionAt(paneOf(tab)?.terminal);
-      return session || list.some((a) => a.tab === tab.id);
+      const pane = paneOf(tab);
+      return sessionAt(pane?.terminal) || isGemini(pane) || list.some((a) => a.tab === tab.id);
     });
     if (!busy.length) {
       const tab = space.tabs.find((t) => t.active) ?? space.tabs[0];

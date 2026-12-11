@@ -27,6 +27,15 @@ export const sessionAt = (address) => fleet().byAddress[address] ?? null;
 const isLocal = (address) => !!address && !address.includes("/");
 const localClaude = (p) => isLocal(p.terminal) && p.program?.key === "claude";
 
+// Gemini CLI lists no sessions the way `claude agents` does: a terminal running it is a session,
+// and its status is the glyph Gemini puts first in the terminal title (ui.showStatusInTitle).
+export const isGemini = (p) => p?.program?.key === "gemini";
+const GEMINI_TITLE = [["✋", "blocked"], ["✦", "working"], ["◇", "idle"]];
+export function geminiStatus(p) {
+  const title = isGemini(p) ? p.title?.trim() ?? "" : "";
+  return GEMINI_TITLE.find(([glyph]) => title.startsWith(glyph))?.[1] ?? null;
+}
+
 function parsed(text) {
   try {
     return JSON.parse(text);
@@ -42,9 +51,14 @@ async function terminalAt(address) {
 
 // The session a terminal ran is kept as a core label: after a reboot core gives the terminal
 // a fresh shell at the same address, labels included, and the session can be resumed there.
+// The name says claude from before Gemini; it stays so terminals labeled then still resume.
 const SESSION_LABEL = "dev10x.claude-session";
 const SHELLS = new Set(["fish", "bash", "zsh", "sh", "nu", "pwsh"]);
 const SESSION_ID = /^[0-9a-f-]{36}$/;
+// A Gemini terminal is labeled with this instead of an id: Gemini resumes the newest session of
+// the folder it starts in, so only one lost Gemini terminal per folder is resumed.
+const GEMINI = "gemini";
+const GEMINI_RESUME = "gemini --resume latest";
 const RESUME_GAP_S = "1";
 // Terminals linked to a session since this load, and terminals already looked at for a lost one.
 const linked = new Map();
@@ -56,9 +70,9 @@ const label = (address, value) => hc(["label", address, `${SESSION_LABEL}=${valu
 const isShell = (t) => SHELLS.has(t?.foreground?.name);
 
 // A session that ended while the layout watched was ended on purpose: its terminal forgets it.
-async function forgetEnded(byAddress) {
+async function forgetEnded(live) {
   for (const address of [...linked.keys()]) {
-    if (byAddress[address]) continue;
+    if (live.has(address)) continue;
     const t = await terminalAt(address);
     if (t && !isShell(t)) continue;
     if (t) await label(address, "");
@@ -71,8 +85,14 @@ async function forgetEnded(byAddress) {
 // reboot or crash: resume it there, unless it already runs somewhere. A terminal with no session
 // label is looked at once; one with a label until it shows a shell, since right after start Herdr
 // may not know what runs in it yet.
+function resumeCommand(id, running) {
+  if (id === GEMINI) return GEMINI_RESUME;
+  return id && SESSION_ID.test(id) && !running.has(id) ? `claude --resume ${id}` : null;
+}
+
 async function resumeLost(running) {
   let resumed = 0;
+  const geminiFolders = new Set();
   for (const p of panes()) {
     const address = p.terminal;
     if (!isLocal(address) || checked.has(address) || linked.has(address)) continue;
@@ -81,10 +101,15 @@ async function resumeLost(running) {
     const id = t.labels?.[SESSION_LABEL];
     if (id && !isShell(t)) continue;
     checked.add(address);
-    if (!id || !SESSION_ID.test(id) || running.has(id)) continue;
+    const command = resumeCommand(id, running);
+    if (!command) continue;
+    if (id === GEMINI) {
+      if (geminiFolders.has(p.cwd)) continue;
+      geminiFolders.add(p.cwd);
+    }
     // Spaced like the Herdr CLI's startup_per_agent_delay_ms, so a reboot doesn't start every agent at once.
     if (resumed++) await exec("sleep", [RESUME_GAP_S]).catch(() => null);
-    const sent = await hc(["send", address, `claude --resume ${id}`]).catch(() => null);
+    const sent = await hc(["send", address, command]).catch(() => null);
     if (sent?.code !== 0) checked.delete(address);
   }
 }
@@ -163,7 +188,15 @@ export async function refreshFleet() {
     checked.add(p.terminal);
     if (t.labels?.[SESSION_LABEL] !== session.sessionId) await label(p.terminal, session.sessionId);
   }
-  await forgetEnded(byAddress);
+  const live = new Set(Object.keys(byAddress));
+  for (const p of panes().filter((g) => isLocal(g.terminal) && isGemini(g))) {
+    live.add(p.terminal);
+    if (linked.get(p.terminal) === GEMINI) continue;
+    linked.set(p.terminal, GEMINI);
+    checked.add(p.terminal);
+    await label(p.terminal, GEMINI);
+  }
+  await forgetEnded(live);
   await resumeLost(new Set(sessions.map((s) => s.sessionId)));
   publish({ byAddress, elsewhere: sessions.filter((s) => !here.has(s.sessionId)), at: Date.now(), error: null });
 }

@@ -50,6 +50,9 @@ so instead of being removed.
 | R42 | The mouse wheel scrolls PINNED. | [Sidebar](sidebar.md#pinned-and-projects) |
 | R43 | A scrolled list shows a bar over it too (`── ▲ N more ──`), for the rows above. | [Sidebar](sidebar.md#more-above-and-below) |
 | R44 | The "more" bars are snapped over the list's edges, not added to the panel, so the list never jerks when one shows or hides. | [Sidebar](sidebar.md#more-above-and-below) |
+| R45 | Gemini CLI sessions show in the tree with their status, like Claude sessions. | [Sessions](sessions.md#gemini-cli) |
+| R46 | A new session can start Gemini CLI, offering Gemini's own commands instead of Claude skills. | [Sessions](sessions.md#gemini-cli) |
+| R47 | A Gemini CLI session comes back after a reboot. | [Sessions](sessions.md#gemini-cli) |
 
 One-off requests (moving running sessions from Herdr to the Herdr app, renaming
 sessions after their branch) changed the person's sessions, not the desk, and

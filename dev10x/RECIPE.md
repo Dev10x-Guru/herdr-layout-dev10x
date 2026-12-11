@@ -125,6 +125,10 @@ Left to right, filling the window under the system title bar:
   (Claude Code until changed), the starred skills and the five used last, shown as chips;
   "Find a skill…" searches every installed skill (`~/.claude/skills`, the newest cached
   version of each plugin, the repo's `.claude/skills`), and ☆ stars one for next time.
+  With Gemini CLI chosen, the list is Gemini's slash commands instead: `*.toml` under the
+  repo's `.gemini/commands`, `~/.gemini/commands` and `~/.gemini/extensions/*/commands`,
+  a subfolder adding `folder:`; its stars and recent ones are kept apart
+  (`skills:gemini:<repo>`, Claude's stay at `skills:<repo>`), and none is chosen at first.
   Projects outside git keep Herdr's new menu.
 - **Go to… (`mods/dev10x-goto/`):** a copy of Herdr's `picker` with a FREQUENT group
   on top: the six tabs visited most, each visit worth half as much per week of age.
@@ -182,6 +186,13 @@ Left to right, filling the window under the system title bar:
   showing a shell whose session runs nowhere, it types `claude --resume <id>` there,
   one terminal a second so a reboot doesn't start every agent at once.
   A session ended while the layout watched drops its label and stays ended.
+- **Gemini CLI:** Gemini has no `claude agents` of its own. A pane whose `program.key` is
+  `gemini` is a session row (`isGemini` in `fleet.js`), and its status is the glyph
+  Gemini puts first in the title with `ui.showStatusInTitle`: `✋` blocked, `✦` working,
+  `◇` idle (`geminiStatus`, folded into `paneStatus`). Its terminal gets the label
+  `dev10x.claude-session=gemini` (the label keeps its old name), and after a reboot the
+  shell there gets `gemini --resume latest`, Gemini's newest session in that folder; only
+  one terminal per folder, as the rest would resume the same session.
 
 ## Built from
 

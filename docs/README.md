@@ -12,8 +12,8 @@ How to build it lives in [`dev10x/RECIPE.md`](../dev10x/RECIPE.md).
   rows, ordering and clicks.
 - [Status bar](status-bar.md): the powerline, its buttons, links, previews and
   quota.
-- [Sessions](sessions.md): names, new sessions, Go to, history, keys and
-  coming back after a reboot.
+- [Sessions](sessions.md): names, new sessions, Go to, history, keys,
+  coming back after a reboot, and Gemini CLI.
 - [Orchestrator and Dev10x settings](orchestrator.md): the session that keeps
   track of the others, and where its knowledge base is set.
 - [Links](links.md): ticket rules, preview sites and opening a file at the
