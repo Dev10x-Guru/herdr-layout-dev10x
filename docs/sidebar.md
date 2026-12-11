@@ -44,6 +44,14 @@ waits for you on top.
 - Showing a pinned session scrolls PINNED to it; showing any other scrolls
   PROJECTS.
 
+## More below
+
+- When PINNED or PROJECTS has rows below what fits, a bar under it reads
+  `── ▼ N more ──`, N being about how many rows are hidden below.
+- It is there instead of a scrollbar that is always shown and covers the rows;
+  it goes away once the list is scrolled to its end.
+- Clicking it scrolls the list down about one page.
+
 ## Projects and sessions
 
 - A project is a repo with its worktrees folded in; outside git, the sessions
@@ -101,3 +109,4 @@ waits for you on top.
 - Dragging PROJECTS' header to resize PINNED.
 - Escape clearing the filter.
 - Dragging rows by their grip.
+- Clicking the "more" bar, and the bar following the mouse wheel.
