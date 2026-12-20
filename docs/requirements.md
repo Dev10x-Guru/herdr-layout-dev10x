@@ -11,7 +11,7 @@ so instead of being removed.
 | R3 | Settings can be reached from the layout itself. | [Sidebar](sidebar.md#header) |
 | R4 | After a reboot, every Claude session that ran in a terminal starts again. | [Sessions](sessions.md#back-after-a-reboot) |
 | R5 | Tab names and tree rows show each Claude session's current name. | [Sessions](sessions.md#names) |
-| R6 | A dark Solarized and Darcula theme with enough contrast, and kitty's terminal colors. | [Look](look.md) |
+| R6 | A dark Solarized and Darcula theme with enough contrast, and kitty's terminal colors. Replaced by R60. | [Look](look.md) |
 | R7 | A session sits in the tree under the repo it works in, not where its terminal first started. | [Sidebar](sidebar.md#projects-and-sessions) |
 | R8 | The status bar shows the shown session and its project; clicking them scrolls the tree to their rows, and clicking the session copies the name other sessions address it by (`name [ref]`). | [Status bar](status-bar.md#the-shown-session) |
 | R9 | The tree keeps its scroll position; it never jumps back to the top. | [Sidebar](sidebar.md#scrolling) |
@@ -65,6 +65,7 @@ so instead of being removed.
 | R57 | Go to also finds a tab by the name of the session running in it. | [Sessions](sessions.md#go-to) |
 | R58 | A History tab beside the Board lists closed sessions, including ones suspended by accident with Ctrl+Z, and brings each one back. | [History](history.md), [Daemon](daemon.md#what-it-watches) |
 | R59 | Colleagues can fork the desk, install it with one script, and work on it in a dev mode that puts every saved change in the window at once; releases are versioned. | [README](../README.md#make-it-yours-fork-and-dev-mode) |
+| R60 | The desk has no theme of its own: it shows the person's Herdr theme, light or dark, such as the one Omarchy keeps in step with the desktop. | [Look](look.md) |
 
 One-off requests (moving running sessions from Herdr to the Herdr app, renaming
 sessions after their branch) changed the person's sessions, not the desk, and

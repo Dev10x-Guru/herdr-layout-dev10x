@@ -1,7 +1,6 @@
 {
   "id": "root",
   "type": "row",
-  "theme": "dev10x",
   "link_handlers": ["dev10x"],
   "background": "canvas",
   "terminal_padding": [14, 12],

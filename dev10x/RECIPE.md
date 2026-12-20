@@ -5,8 +5,7 @@ the Dev10x Session Overwatch page and Herdr's live terminals in the middle. On
 the left, projects and the sessions running in them, with whatever waits for
 you on top; in the middle, the shown tab's terminals; on the right, a dock with
 the session's work, its question, files and changes. Either side panel can be
-put away. It brings its own dark theme: Darcula greys with Solarized accents, and kitty's
-terminal colors.
+put away. It has no theme of its own: it shows the person's, light or dark.
 
 <!-- preview.png is not taken yet: a screenshot shows private terminal text. -->
 
@@ -247,10 +246,9 @@ Left to right, filling the window under the system title bar:
 - `layouts/dev10x.json`: a row of `sidebar` (block), `work` (column of `tabs`,
   `main` with `{"tab":"active"}`, `status`) and `dx-side` (column of `dx-switch`
   and the stack `dx-side-stack` with `dx-work`, `dx-question`, `files`, `changes`).
-- `themes/dev10x.json`: dark Darcula greys for surfaces and text, Solarized
-  colors for the status marks, and kitty's colors for the terminal (kitty's
-  defaults on a `#232627` background), in hex. Being named like the
-  layout, Settings offers it only there.
+- No theme: the layout's root names none, so Herdr shows the person's. Mods take
+  colors from `theme()`. Only colors that come as a pair are in hex: the status bar's
+  powerline cells with their light text, and the space avatars in Go to.
 - `mods/dev10x/`, one part per `props.role`: `sidebar`, `tabs`, `pane`, `status`,
   `switch`, `work`, `question`. Shared: `fleet.js` (sessions), `session.js`
   (transcripts, PRs), `look.js` (marks, cards), three SVGs.
@@ -290,8 +288,8 @@ Left to right, filling the window under the system title bar:
 - Sessions outside this window can't be opened or answered from here, and remote
   machines have no Claude status: the list is read locally.
 - A permission prompt shows its command; answering it needs the terminal.
-- Only a dark theme ships, so a light appearance still gets it. The theme picker wins
-  over the layout's `theme`.
+- Don't set `theme` in the layout: it wins over the person's `settings.json`, and a
+  single dark one leaves a light desktop with a dark window.
 - There is no keyboard shortcut for the dock: editing `keys.json` would stop Herdr
   updating its default keys for that person. `ctrl-shift-b` toggles the sidebar.
 - Don't look for lost sessions only on the first refresh: right after a reboot Herdr may not

@@ -11,7 +11,6 @@ This repository ships exactly one layout, `dev10x`. Everything it needs lives in
 | Path | What it is |
 |------|------------|
 | `dev10x/layouts/dev10x.json` | The layout: sidebar, tabs and terminals, dock |
-| `dev10x/themes/dev10x.json` | The dark theme: Darcula greys, Solarized accents, kitty's terminal colors |
 | `dev10x/mods/dev10x/` | The mod that draws every part of the layout |
 | `dev10x/mods/dev10x-goto/` | Go to…, with the tabs you visit most listed first |
 | `dev10x/mods/dev10x-new/` | A project's `+`: a new worktree session from an issue link, ticket or task |
@@ -72,10 +71,14 @@ dev10x/install.sh --daemon
 herdr-app do layout.switch --name dev10x
 ```
 
-`install.sh` copies the layout, theme and the three mods into
+`install.sh` copies the layout and the three mods into
 `~/.config/herdr-app` (or `$HERDR_APP_HOME`) and runs `herdr-app check` on each
-mod. It overwrites an older copy of `dev10x` but nothing else. `--daemon` also
-builds the desk daemon into `~/.local/bin/dev10x-deskd`.
+mod. It overwrites an older copy of `dev10x`, and removes the `dev10x` theme
+v0.1.0 installed, but touches nothing else. `--daemon` also builds the desk
+daemon into `~/.local/bin/dev10x-deskd`.
+
+The desk shows the theme you use in Herdr, light or dark. On Omarchy, see
+[Look](docs/look.md#on-omarchy) to follow the desktop's theme.
 
 Start the daemon with your session, once:
 
@@ -139,7 +142,7 @@ Where to start:
 
 | To change | Edit |
 |-----------|------|
-| Colors | `dev10x/themes/dev10x.json` |
+| Colors | Nothing here: pick a theme in Herdr's Settings |
 | Which panels show, and where | `dev10x/layouts/dev10x.json` |
 | The sidebar's rows, grouping and order | `dev10x/mods/dev10x/sidebar.js` |
 | The Board's columns and cards | `dev10x/mods/dev10x/board.js` |
@@ -177,9 +180,8 @@ Something worth sharing? Open a pull request here.
   Claude's running-session files in `~/.claude/sessions/`, and keeps its data in
   `~/.config/herdr-app/dev10x/desk.db`. It listens on `127.0.0.1` only.
 
-To remove the desk, delete `~/.config/herdr-app/layouts/dev10x.json`,
-`~/.config/herdr-app/themes/dev10x.json`, the three `dev10x*` mod folders, and
-the daemon's unit and binary.
+To remove the desk, delete `~/.config/herdr-app/layouts/dev10x.json`, the three
+`dev10x*` mod folders, and the daemon's unit and binary.
 
 ## Tracking
 

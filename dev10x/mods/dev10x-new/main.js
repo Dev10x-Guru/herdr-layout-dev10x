@@ -273,7 +273,7 @@ export default class NewSession extends View {
     return v_flex().size_full().bg(t.popover).p(10).gap(7).text_size(12.8)
       .child(head(`NEW SESSION IN ${this.name.toUpperCase()}`))
       .child(field(this.input).border_color(t.accent))
-      .child(div().text_size(11).text_color(this.error ? t.danger ?? "#cc241d" : t.dim).child(this.error
+      .child(div().text_size(11).text_color(this.error ? t.ansi1 : t.dim).child(this.error
         || (this.busy ? "Making the worktree…" : `Enter: new worktree, then ${command} with ${this.starred()?.name ?? "…"}`)))
       .child(head("SKILL (★ kept for this repo, then the last used)"))
       .child(h_flex().flex_wrap().gap(6).children(this.shortlist().map((s) => this.skillChip(t, s))))
