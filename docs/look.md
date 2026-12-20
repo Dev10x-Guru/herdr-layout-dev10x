@@ -1,11 +1,27 @@
 # Look
 
-- The desk brings its own dark theme, `dev10x`: Darcula greys for surfaces and
-  text, Solarized colors for the status marks.
-- Text has enough contrast against its background to read easily; the app is
-  never lighter than its terminals.
-- The terminal uses kitty's default colors on a `#232627` background.
-- The status bar uses the Claude statusline's powerline colors. See
+- The desk has no theme of its own. It shows the theme picked in Herdr's
+  Settings. With none picked, it shows the one in Herdr's `settings.json`, else
+  Herdr's own light or dark theme, to match the system.
+- Every panel takes its colors from that theme, so the desk is light on a light
+  theme and dark on a dark one, and changes with it at once.
+- The status bar keeps the Claude statusline's powerline colors on any theme:
+  its cells bring their own background and light text. See
   [Status bar](status-bar.md).
-- Only a dark theme ships, so a light system appearance still gets it. The theme
-  picker in Herdr's Settings wins over the layout's theme.
+- Updating from v0.1.0 removes the `dev10x` theme it installed. It also clears a
+  theme you picked for this layout, so pick it again once after that update.
+
+Not tried by hand: the desk on Herdr's own dark theme.
+
+## On Omarchy
+
+Omarchy writes its current theme to Herdr as `omarchy` and rewrites it each time
+you change the desktop's theme. Select it once, with the Herdr window open:
+
+```sh
+omarchy-theme-set-herdr-app --activate
+```
+
+Herdr keeps one pick for light and one for dark, and the command sets the one
+that matches the current theme. To follow Omarchy through both, run it once on a
+light theme and once on a dark one.

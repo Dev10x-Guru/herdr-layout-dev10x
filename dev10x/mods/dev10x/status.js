@@ -283,7 +283,7 @@ export class Status {
     try {
       return this.draw(cx);
     } catch (e) {
-      return div().px(12).text_size(11).text_color("#cc241d").child(`status: ${e?.stack ?? e}`.slice(0, 400));
+      return div().px(12).text_size(11).text_color(theme().ansi1).child(`status: ${e?.stack ?? e}`.slice(0, 400));
     }
   }
 

@@ -22,7 +22,7 @@ How to build it lives in [`dev10x/RECIPE.md`](../dev10x/RECIPE.md).
   track of the others, and where its knowledge base is set.
 - [Links](links.md): ticket rules, preview sites and opening a file at the
   changed line.
-- [Look](look.md): theme, contrast and terminal colors.
+- [Look](look.md): where the colors come from, and following Omarchy's theme.
 
 ## Keeping these docs current
 

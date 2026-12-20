@@ -1,7 +1,8 @@
 # Status bar
 
 The bar under the terminals, drawn like the Claude statusline's powerline:
-colored cells on a dark background, each ending in a triangle into the next.
+colored cells with light text, each ending in a triangle into the next. The bar
+behind them follows the theme.
 
 ## Ask and Reflect
 
