@@ -11,7 +11,7 @@
 - Updating from v0.1.0 removes the `dev10x` theme it installed. It also clears a
   theme you picked for this layout, so pick it again once after that update.
 
-Not tried by hand: the desk on Herdr's own dark theme.
+Not tried by hand: a dark Omarchy theme, and the error texts on any theme.
 
 ## On Omarchy
 
